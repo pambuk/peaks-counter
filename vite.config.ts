@@ -2,8 +2,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// GitHub Pages serves the site from /<repo>/. Override with BASE_PATH if hosted elsewhere.
-const base = process.env.BASE_PATH ?? '/peaks-counter/'
+// Served from the site root (e.g. Cloudflare Pages). Set BASE_PATH if hosted under a sub-path.
+const base = process.env.BASE_PATH ?? '/'
 
 export default defineConfig({
   base,

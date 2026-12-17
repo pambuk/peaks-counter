@@ -16,13 +16,18 @@ Everything is stored in your browser's `localStorage` on the device (key `peaks-
 
 ```sh
 npm install
-npm run dev      # http://localhost:5173/peaks-counter/
+npm run dev      # http://localhost:5173/
 npm test
 npm run build    # outputs dist/
 ```
 
-## Deployment
+## Deployment (Cloudflare Pages)
 
-`.github/workflows/deploy.yml` builds and publishes to GitHub Pages on every push to `main`.
-One-time setup: in the repo go to **Settings → Pages** and set **Source** to **GitHub Actions**.
-The site is served from `/<repo-name>/`; set `BASE_PATH` to change that.
+The repo is private, so the app is hosted on Cloudflare Pages (free plan), which builds straight from GitHub.
+
+One-time setup:
+1. In the Cloudflare dashboard go to **Workers & Pages → Create → Pages → Connect to Git** and pick `pambuk/peaks-counter`.
+2. Production branch: `main`. Framework preset: **Vite** (or None). Build command: `npm run build`. Output directory: `dist`.
+3. Save and deploy. The app is served at `https://<project>.pages.dev/`.
+
+Every push to `main` then redeploys, and pull requests get preview URLs. The site is served from `/`; set a `BASE_PATH` env var if you ever host it under a sub-path.
