@@ -10,7 +10,14 @@ A small offline-capable web app (PWA) for tracking how many times you've reached
 
 ## Where data lives
 
-Everything is stored in your browser's `localStorage` on the device (key `peaks-counter:v1`). Nothing is sent to a server. Clearing site data or uninstalling the browser will erase it, so a backup/export is a good idea.
+Everything is stored in your browser's `localStorage` on the device (key `peaks-counter:v1`). Nothing is sent to a server. Clearing site data or uninstalling the browser will erase it, so export a backup now and then.
+
+## Backup and restore
+
+At the bottom of the peak list, **Backup → Export to file** downloads a `peaks-counter-YYYY-MM-DD.json` file with all peaks and ascents. **Import from file** reads such a file and asks how to apply it:
+
+- **Merge** keeps everything on this device and adds what's new. Peaks are matched by id, then by name (case-insensitive), and ascents already present are skipped, so importing the same file twice changes nothing. Handy for combining data from two devices.
+- **Replace all** makes this device match the file exactly (asks for confirmation).
 
 ## Development
 
