@@ -1,0 +1,109 @@
+// Pure data layer: all state changes are functions that return a new AppData.
+// Ascents are the source of truth; a peak's count is derived from them.
+
+export interface Peak {
+  id: string
+  name: string
+  /** Elevation in metres, optional. */
+  elevation?: number
+  /** ISO timestamp. */
+  createdAt: string
+}
+
+export interface Ascent {
+  id: string
+  peakId: string
+  /** ISO timestamp of when the peak was reached. */
+  date: string
+}
+
+export interface AppData {
+  version: 1
+  peaks: Peak[]
+  ascents: Ascent[]
+}
+
+export const emptyData = (): AppData => ({ version: 1, peaks: [], ascents: [] })
+
+const newId = (): string =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+
+export function addPeak(data: AppData, name: string, elevation?: number): AppData {
+  const trimmed = name.trim()
+  if (!trimmed) return data
+  const peak: Peak = { id: newId(), name: trimmed, createdAt: new Date().toISOString() }
+  if (elevation !== undefined && Number.isFinite(elevation)) peak.elevation = Math.round(elevation)
+  return { ...data, peaks: [...data.peaks, peak] }
+}
+
+export function updatePeak(data: AppData, id: string, name: string, elevation?: number): AppData {
+  const trimmed = name.trim()
+  if (!trimmed) return data
+  return {
+    ...data,
+    peaks: data.peaks.map((p) => {
+      if (p.id !== id) return p
+      const next: Peak = { ...p, name: trimmed }
+      if (elevation !== undefined && Number.isFinite(elevation)) next.elevation = Math.round(elevation)
+      else delete next.elevation
+      return next
+    }),
+  }
+}
+
+/** Removes a peak and all of its ascents. */
+export function removePeak(data: AppData, id: string): AppData {
+  return {
+    ...data,
+    peaks: data.peaks.filter((p) => p.id !== id),
+    ascents: data.ascents.filter((a) => a.peakId !== id),
+  }
+}
+
+export function makeAscent(peakId: string, date: Date = new Date()): Ascent {
+  return { id: newId(), peakId, date: date.toISOString() }
+}
+
+/** Adds a pre-built ascent (build it outside React state updaters so its id is stable). */
+export function addAscent(data: AppData, ascent: Ascent): AppData {
+  if (!data.peaks.some((p) => p.id === ascent.peakId)) return data
+  return { ...data, ascents: [...data.ascents, ascent] }
+}
+
+export function removeAscent(data: AppData, ascentId: string): AppData {
+  return { ...data, ascents: data.ascents.filter((a) => a.id !== ascentId) }
+}
+
+export function countFor(data: AppData, peakId: string): number {
+  let n = 0
+  for (const a of data.ascents) if (a.peakId === peakId) n++
+  return n
+}
+
+/** Ascents for a peak, newest first. */
+export function ascentsFor(data: AppData, peakId: string): Ascent[] {
+  return data.ascents.filter((a) => a.peakId === peakId).sort((a, b) => b.date.localeCompare(a.date))
+}
+
+/** Validates unknown input (e.g. parsed JSON) into AppData, or returns null. */
+export function parseData(raw: unknown): AppData | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  if (r.version !== 1 || !Array.isArray(r.peaks) || !Array.isArray(r.ascents)) return null
+  const peaks: Peak[] = []
+  for (const p of r.peaks as Record<string, unknown>[]) {
+    if (!p || typeof p.id !== 'string' || typeof p.name !== 'string') return null
+    const peak: Peak = { id: p.id, name: p.name, createdAt: typeof p.createdAt === 'string' ? p.createdAt : new Date(0).toISOString() }
+    if (typeof p.elevation === 'number' && Number.isFinite(p.elevation)) peak.elevation = p.elevation
+    peaks.push(peak)
+  }
+  const ids = new Set(peaks.map((p) => p.id))
+  const ascents: Ascent[] = []
+  for (const a of r.ascents as Record<string, unknown>[]) {
+    if (!a || typeof a.id !== 'string' || typeof a.peakId !== 'string' || typeof a.date !== 'string') return null
+    if (ids.has(a.peakId)) ascents.push({ id: a.id, peakId: a.peakId, date: a.date })
+  }
+  return { version: 1, peaks, ascents }
+}
