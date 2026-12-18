@@ -66,6 +66,12 @@ button:disabled { opacity: 0.5; }
   border: 0; border-radius: 10px; background: var(--accent); color: #fff;
   font-weight: 700; font-size: 1.1rem; min-width: 56px; min-height: 48px; cursor: pointer;
 }
+.minus {
+  border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--muted);
+  font-weight: 700; min-width: 44px; min-height: 44px; cursor: pointer;
+}
+.minus:disabled { visibility: hidden; }
+.hint { text-align: center; margin: 12px 0 0; }
 .plus:active { transform: scale(0.96); }
 .plus.wide { width: 100%; margin: 8px 0 16px; }
 

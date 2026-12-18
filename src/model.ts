@@ -87,6 +87,19 @@ export function ascentsFor(data: AppData, peakId: string): Ascent[] {
   return data.ascents.filter((a) => a.peakId === peakId).sort((a, b) => b.date.localeCompare(a.date))
 }
 
+/** The ascent of a peak that was logged most recently (what a "−1" should take back). */
+export function lastLogged(data: AppData, peakId: string): Ascent | undefined {
+  for (let i = data.ascents.length - 1; i >= 0; i--) if (data.ascents[i].peakId === peakId) return data.ascents[i]
+  return undefined
+}
+
+/** Date of the most recent ascent of a peak, by ascent date. */
+export function lastClimbed(data: AppData, peakId: string): string | undefined {
+  let best: string | undefined
+  for (const a of data.ascents) if (a.peakId === peakId && (!best || a.date > best)) best = a.date
+  return best
+}
+
 /** Validates unknown input (e.g. parsed JSON) into AppData, or returns null. */
 export function parseData(raw: unknown): AppData | null {
   if (!raw || typeof raw !== 'object') return null

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addAscent, makeAscent, addPeak, ascentsFor, countFor, emptyData, parseData, removeAscent, removePeak, updatePeak } from './model'
+import { addAscent, makeAscent, addPeak, ascentsFor, countFor, emptyData, lastClimbed, lastLogged, parseData, removeAscent, removePeak, updatePeak } from './model'
 
 describe('model', () => {
   it('adds peaks, trimming names and ignoring blanks', () => {
@@ -52,5 +52,19 @@ describe('model', () => {
     expect(parseData(JSON.parse(JSON.stringify(d)))).toEqual(d)
     expect(parseData({ version: 2 })).toBeNull()
     expect(parseData('nope')).toBeNull()
+  })
+
+  it('finds the last logged ascent for −1 and the latest climb date', () => {
+    let d = addPeak(emptyData(), 'Rysy')
+    const id = d.peaks[0].id
+    expect(lastLogged(d, id)).toBeUndefined()
+    expect(lastClimbed(d, id)).toBeUndefined()
+    const recent = makeAscent(id, new Date('2026-08-01T12:00:00Z'))
+    const backfilled = makeAscent(id, new Date('2020-07-01T12:00:00Z'))
+    d = addAscent(addAscent(d, recent), backfilled)
+    expect(lastLogged(d, id)).toEqual(backfilled)
+    expect(lastClimbed(d, id)).toBe(recent.date)
+    d = removeAscent(d, backfilled.id)
+    expect(lastLogged(d, id)).toEqual(recent)
   })
 })

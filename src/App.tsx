@@ -5,6 +5,8 @@ import {
   makeAscent,
   ascentsFor,
   countFor,
+  lastClimbed,
+  lastLogged,
   removeAscent,
   removePeak,
   updatePeak,
@@ -15,8 +17,8 @@ import { downloadBackup, mergeData, parseBackup } from './backup'
 import { useAppData } from './useAppData'
 
 interface Toast {
-  ascentId: string
   message: string
+  undo: () => void
 }
 
 const UNDO_MS = 6000
@@ -50,13 +52,22 @@ export default function App() {
   const climb = (peak: Peak, date?: Date) => {
     const ascent = makeAscent(peak.id, date)
     update((d) => addAscent(d, ascent))
-    showUndo({ ascentId: ascent.id, message: `+1 on ${peak.name}` })
+    showUndo({ message: `+1 on ${peak.name}`, undo: () => update((d) => removeAscent(d, ascent.id)) })
+  }
+
+  const unclimb = (peak: Peak) => {
+    const ascent = lastLogged(data, peak.id)
+    if (!ascent) return
+    update((d) => removeAscent(d, ascent.id))
+    showUndo({
+      message: `−1 on ${peak.name} (${fmtDate(ascent.date)})`,
+      undo: () => update((d) => addAscent(d, ascent)),
+    })
   }
 
   const undo = () => {
     if (!toast) return
-    const id = toast.ascentId
-    update((d) => removeAscent(d, id))
+    toast.undo()
     window.clearTimeout(toastTimer.current)
     setToast(null)
   }
@@ -78,7 +89,7 @@ export default function App() {
         )}
         {!selected && (
           <span className="muted">
-            {data.peaks.length} peaks · {totalAscents} ascents
+            {plural(data.peaks.length, 'peak', 'peaks')} · {plural(totalAscents, 'ascent', 'ascents')}
           </span>
         )}
       </header>
@@ -103,7 +114,9 @@ export default function App() {
             <PeakList
               peaks={data.peaks}
               countOf={(id) => countFor(data, id)}
+              lastOf={(id) => lastClimbed(data, id)}
               onClimb={(p) => climb(p)}
+              onUnclimb={unclimb}
               onOpen={(p) => setSelectedId(p.id)}
             />
             <BackupSection data={data} onImport={(fn) => update(fn)} />
@@ -247,12 +260,16 @@ function AddPeakForm({ onAdd }: { onAdd: (name: string, elevation?: number) => v
 function PeakList({
   peaks,
   countOf,
+  lastOf,
   onClimb,
+  onUnclimb,
   onOpen,
 }: {
   peaks: Peak[]
   countOf: (id: string) => number
+  lastOf: (id: string) => string | undefined
   onClimb: (p: Peak) => void
+  onUnclimb: (p: Peak) => void
   onOpen: (p: Peak) => void
 }) {
   const sorted = useMemo(() => [...peaks].sort((a, b) => a.name.localeCompare(b.name)), [peaks])
@@ -260,22 +277,41 @@ function PeakList({
     return <p className="empty">No peaks yet. Add the first one above.</p>
   }
   return (
-    <ul className="peaks">
-      {sorted.map((p) => (
-        <li key={p.id} className="peak">
-          <button className="peak-info" onClick={() => onOpen(p)}>
-            <span className="peak-name">{p.name}</span>
-            {p.elevation !== undefined && <span className="muted">{p.elevation} m</span>}
-          </button>
-          <span className="count" aria-label={`${countOf(p.id)} ascents`}>
-            {countOf(p.id)}
-          </span>
-          <button className="plus" onClick={() => onClimb(p)} aria-label={`Add ascent of ${p.name}`}>
-            +1
-          </button>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="peaks">
+        {sorted.map((p) => {
+          const n = countOf(p.id)
+          const last = lastOf(p.id)
+          return (
+            <li key={p.id} className="peak">
+              <button className="peak-info" onClick={() => onOpen(p)} aria-label={`${p.name}: show ascent dates`}>
+                <span className="peak-name">{p.name}</span>
+                <span className="muted">
+                  {[p.elevation !== undefined ? `${p.elevation} m` : null, last ? `last ${fmtDate(last)}` : null]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </button>
+              <button
+                className="minus"
+                onClick={() => onUnclimb(p)}
+                disabled={n === 0}
+                aria-label={`Remove last logged ascent of ${p.name}`}
+              >
+                −1
+              </button>
+              <span className="count" aria-label={`${n} ascents`}>
+                {n}
+              </span>
+              <button className="plus" onClick={() => onClimb(p)} aria-label={`Add ascent of ${p.name}`}>
+                +1
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="muted hint">Tap a peak to see all its ascent dates or log a past one.</p>
+    </>
   )
 }
 
