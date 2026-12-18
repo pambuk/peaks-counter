@@ -8,8 +8,10 @@ import {
   removeAscent,
   removePeak,
   updatePeak,
+  type AppData,
   type Peak,
 } from './model'
+import { downloadBackup, mergeData, parseBackup } from './backup'
 import { useAppData } from './useAppData'
 
 interface Toast {
@@ -104,6 +106,7 @@ export default function App() {
               onClimb={(p) => climb(p)}
               onOpen={(p) => setSelectedId(p.id)}
             />
+            <BackupSection data={data} onImport={(fn) => update(fn)} />
           </>
         )}
       </main>
@@ -115,6 +118,94 @@ export default function App() {
         </div>
       )}
     </div>
+  )
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+function BackupSection({ data, onImport }: { data: AppData; onImport: (fn: (d: AppData) => AppData) => void }) {
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [pending, setPending] = useState<{ name: string; data: AppData } | null>(null)
+  const [status, setStatus] = useState<{ text: string; error?: boolean } | null>(null)
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return
+    setStatus(null)
+    const result = parseBackup(await file.text())
+    if (!result.ok) {
+      setPending(null)
+      setStatus({ text: result.error, error: true })
+      return
+    }
+    setPending({ name: file.name, data: result.data })
+  }
+
+  const merge = () => {
+    if (!pending) return
+    const { stats } = mergeData(data, pending.data)
+    onImport((d) => mergeData(d, pending.data).data)
+    setStatus({
+      text: `Merged: added ${plural(stats.peaksAdded, 'peak', 'peaks')} and ${plural(stats.ascentsAdded, 'ascent', 'ascents')}.`,
+    })
+    setPending(null)
+  }
+
+  const replace = () => {
+    if (!pending) return
+    if (!confirm(`Replace all ${plural(data.peaks.length, 'peak', 'peaks')} on this device with the backup? This cannot be undone.`))
+      return
+    const incoming = pending.data
+    onImport(() => incoming)
+    setStatus({ text: `Restored ${plural(incoming.peaks.length, 'peak', 'peaks')} and ${plural(incoming.ascents.length, 'ascent', 'ascents')}.` })
+    setPending(null)
+  }
+
+  return (
+    <section className="backup">
+      <h3>Backup</h3>
+      <p className="muted">Your data lives only in this browser. Export a file now and then to keep it safe.</p>
+      <div className="backup-actions">
+        <button className="link" onClick={() => downloadBackup(data)} disabled={!data.peaks.length}>
+          Export to file
+        </button>
+        <button className="link" onClick={() => fileInput.current?.click()}>
+          Import from file
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(e) => {
+            void onFile(e.target.files?.[0])
+            e.target.value = ''
+          }}
+        />
+      </div>
+      {pending && (
+        <div className="backup-confirm" role="dialog" aria-label="Import backup">
+          <p>
+            <strong>{pending.name}</strong> has {plural(pending.data.peaks.length, 'peak', 'peaks')} and{' '}
+            {plural(pending.data.ascents.length, 'ascent', 'ascents')}.
+          </p>
+          <div className="backup-actions">
+            <button onClick={merge}>Merge</button>
+            <button className="danger" onClick={replace}>
+              Replace all
+            </button>
+            <button className="link" onClick={() => setPending(null)}>
+              Cancel
+            </button>
+          </div>
+          <p className="muted">Merge keeps everything here and adds what's new. Replace makes this device match the file.</p>
+        </div>
+      )}
+      {status && (
+        <p className={status.error ? 'backup-status error' : 'backup-status'} role="status">
+          {status.text}
+        </p>
+      )}
+    </section>
   )
 }
 
