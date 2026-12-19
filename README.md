@@ -1,41 +1,71 @@
-# Peaks Counter
+# ⛰️ Peaks Counter
 
-A small offline-capable web app (PWA) for tracking how many times you've reached each mountain peak.
+A tiny pixel-art web app for counting how many times you've stood on each mountain summit.
 
-- Add peaks with a name and optional elevation.
-- Tap **+1** to log an ascent. Each ascent is stored as a dated entry and the count is derived from them.
-- Mis-tapped? Hit **Undo** in the toast, or remove any entry from the peak's history.
-- Log earlier ascents with a date picker on the peak's page.
-- **Korona Gór Polski**: the 28 KGP peaks are built in. A progress card (e.g. 7/28) opens the full list of remaining and reached peaks, where you can add a missing one in a tap. Your peaks link automatically by name (case and Polish diacritics ignored, plus aliases like Diablak or Wysokie Skałki), or by hand from the peak's page. Reached KGP peaks get a 👑 KGP badge.
-- Works offline and can be installed to your home screen ("Add to Home Screen" / "Install app").
+Add a peak, tap **+1** when you reach it, and watch the counter (and the confetti) go up. It runs in the browser, works offline, and installs to your phone's home screen like a native app. There are no accounts and no server: your climbs stay on your device.
 
-## Where data lives
+**Try it: [peaks-counter.pages.dev](https://peaks-counter.pages.dev/)**
 
-Everything is stored in your browser's `localStorage` on the device (key `peaks-counter:v1`). Nothing is sent to a server. Clearing site data or uninstalling the browser will erase it, so export a backup now and then.
+![Peak list, peak details, Korona Gór Polski progress, and night theme](docs/screenshots.png)
 
-## Backup and restore
+## Features
 
-At the bottom of the peak list, **Backup → Export to file** downloads a `peaks-counter-YYYY-MM-DD.json` file with all peaks and ascents. **Import from file** reads such a file and asks how to apply it:
+- **Count ascents.** Add peaks with a name and optional elevation, then tap **+1** on a summit day. Every ascent is a dated entry, so you also see when you last climbed each peak.
+- **Fix mistakes.** Hit **−1** on the list, **Undo** in the toast, or remove any single entry from a peak's history.
+- **Log past climbs.** Pick a date on the peak's page to add ascents from previous seasons.
+- **Korona Gór Polski.** The 28 peaks of the Crown of Polish Mountains are built in. A progress card (e.g. 5/28) opens the full list of reached and remaining peaks, where you can add a missing one in a tap. Your peaks link automatically by name (ignoring case and Polish diacritics, with aliases such as Diablak), or by hand. Don't need it? Switch it off in Settings.
+- **Pixel-art look** with a mountain landscape, day and night themes, and pixel confetti on every climb (a bigger gold burst for a new KGP peak). Confetti is skipped if your system asks for reduced motion.
+- **English and Polish.** The language follows your browser and can be changed in Settings.
+- **Offline and installable.** It's a PWA: use "Add to Home Screen" (iOS) or "Install app" (Android, desktop).
+- **Backup and restore** to a JSON file, for moving between devices.
 
-- **Merge** keeps everything on this device and adds what's new. Peaks are matched by id, then by name (case-insensitive), and ascents already present are skipped, so importing the same file twice changes nothing. Handy for combining data from two devices.
-- **Replace all** makes this device match the file exactly (asks for confirmation).
+## Your data
 
-## Development
+Everything is stored in your browser's `localStorage` on the device you use. Nothing is sent anywhere, and nobody else who uses the app can see your peaks.
+
+That also means clearing the site's data, or losing the phone, erases your climbs. Export a backup now and then:
+
+- **Backup → Export to file** (at the bottom of the peak list) downloads `peaks-counter-YYYY-MM-DD.json` with all peaks and ascents.
+- **Import from file** reads such a file and lets you choose:
+  - **Merge** keeps what's on this device and adds what's new. Peaks are matched by id, then by name, and ascents already present are skipped, so importing the same file twice changes nothing. Handy for combining two devices.
+  - **Replace all** makes this device match the file exactly (asks first).
+
+## Run it yourself
+
+You need Node.js 22 or newer.
 
 ```sh
 npm install
 npm run dev      # http://localhost:5173/
-npm test
-npm run build    # outputs dist/
+npm test         # unit tests (vitest)
+npm run build    # production build in dist/
 ```
 
-## Deployment (Cloudflare Pages)
+Built with React, TypeScript, Vite and [vite-plugin-pwa](https://vite-pwa-org.netlify.app/). Fonts are [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) via Fontsource. The landscape and icons are pixel art drawn as inline SVG in `src/PixelArt.tsx`.
 
-The repo is private, so the app is hosted on Cloudflare Pages (free plan), which builds straight from GitHub.
+### Where things live
 
-One-time setup:
-1. In the Cloudflare dashboard go to **Workers & Pages → Create → Pages → Connect to Git** and pick `pambuk/peaks-counter`.
-2. Production branch: `main`. Framework preset: **Vite** (or None). Build command: `npm run build`. Output directory: `dist`.
-3. Save and deploy. The app is served at `https://<project>.pages.dev/`.
+| File | What it does |
+| --- | --- |
+| `src/App.tsx` | Screens: peak list, peak details, KGP list, settings |
+| `src/model.ts` | Data model (peaks, ascents) and pure update functions |
+| `src/storage.ts` | Saving to `localStorage` |
+| `src/backup.ts` | JSON export, import, merge |
+| `src/kgp.ts` | The 28 Korona Gór Polski peaks and name matching |
+| `src/i18n.ts` | All UI text in English and Polish |
+| `src/settings.ts` | Language, theme and KGP preferences |
+| `src/PixelArt.tsx`, `src/confetti.ts`, `src/styles.css` | The pixel look |
 
-Every push to `main` then redeploys, and pull requests get preview URLs. The site is served from `/`; set a `BASE_PATH` env var if you ever host it under a sub-path.
+Want to track a different peak list, or add a language? `src/kgp.ts` and `src/i18n.ts` are the places to start.
+
+## Host your own copy
+
+The build is a plain static site, so any static host works (Cloudflare Pages, Netlify, GitHub Pages, your own server).
+
+On Cloudflare Pages, for example: **Workers & Pages → Create → Pages → Connect to Git**, pick your fork, and use build command `npm run build` with output directory `dist`. Every push to the production branch then redeploys.
+
+The app expects to be served from the site root. If you host it under a sub-path (for example `https://you.github.io/peaks-counter/`), build with `BASE_PATH=/peaks-counter/ npm run build`.
+
+## License
+
+[MIT](LICENSE). Use it, change it, share it.
