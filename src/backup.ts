@@ -27,7 +27,10 @@ export function backupFileName(now: Date = new Date()): string {
   return `peaks-counter-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`
 }
 
-export type ParseResult = { ok: true; data: AppData } | { ok: false; error: string }
+/** Why a file could not be imported; the UI words it in the chosen language. */
+export type BackupError = 'json' | 'foreign' | 'newer' | 'invalid'
+
+export type ParseResult = { ok: true; data: AppData } | { ok: false; error: BackupError }
 
 /** Parses backup file text. Also accepts a bare AppData object (e.g. copied from localStorage). */
 export function parseBackup(text: string): ParseResult {
@@ -35,16 +38,16 @@ export function parseBackup(text: string): ParseResult {
   try {
     raw = JSON.parse(text)
   } catch {
-    return { ok: false, error: 'This file is not valid JSON.' }
+    return { ok: false, error: 'json' }
   }
   if (raw && typeof raw === 'object' && 'app' in raw && (raw as { app: unknown }).app !== BACKUP_APP) {
-    return { ok: false, error: 'This file is not a Peaks Counter backup.' }
+    return { ok: false, error: 'foreign' }
   }
   if (raw && typeof raw === 'object' && typeof (raw as { version?: unknown }).version === 'number' && (raw as { version: number }).version > 1) {
-    return { ok: false, error: 'This backup was made by a newer version of the app.' }
+    return { ok: false, error: 'newer' }
   }
   const data = parseData(raw)
-  if (!data) return { ok: false, error: 'This file is not a valid Peaks Counter backup.' }
+  if (!data) return { ok: false, error: 'invalid' }
   return { ok: true, data }
 }
 

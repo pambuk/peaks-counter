@@ -1,0 +1,213 @@
+import { createContext, useContext } from 'react'
+import type { Lang } from './settings'
+import type { BackupError } from './backup'
+
+// Plural word for a count. Polish has three forms: 1 szczyt, 2–4 szczyty, 5+ szczytów
+// (but 12–14 take the "many" form, and 22–24 the "few" form again).
+export function pluralForm(lang: Lang, n: number, forms: Forms): string {
+  if (lang === 'en') return n === 1 ? forms[0] : forms[1]
+  const [one, few, many = few] = forms
+  if (n === 1) return one
+  const d = n % 10
+  const dd = n % 100
+  return d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? few : many
+}
+
+type Forms = readonly [one: string, many: string, polishMany?: string]
+
+const en = {
+  appTitle: 'Peaks Counter',
+  peaks: ['peak', 'peaks'] as Forms,
+  ascents: ['ascent', 'ascents'] as Forms,
+  backToPeaks: '‹ Peaks',
+  backToPeaksLabel: 'Back to all peaks',
+  settings: 'Settings',
+  undo: 'Undo',
+  newKgpToast: (name: string, done: number, total: number) => `👑 New KGP peak: ${name} (${done}/${total})`,
+  plusToast: (name: string) => `+1 on ${name}`,
+  minusToast: (name: string, date: string) => `−1 on ${name} (${date})`,
+
+  backup: 'Backup',
+  backupIntro: 'Your data lives only in this browser. Export a file now and then to keep it safe.',
+  exportFile: 'Export to file',
+  importFile: 'Import from file',
+  importDialog: 'Import backup',
+  fileHas: 'has',
+  and: 'and',
+  merge: 'Merge',
+  replaceAll: 'Replace all',
+  cancel: 'Cancel',
+  mergeHelp: "Merge keeps everything here and adds what's new. Replace makes this device match the file.",
+  merged: (peaks: string, ascents: string) => `Merged: added ${peaks} and ${ascents}.`,
+  restored: (peaks: string, ascents: string) => `Restored ${peaks} and ${ascents}.`,
+  replaceConfirm: (peaks: string) => `Replace all ${peaks} on this device with the backup? This cannot be undone.`,
+  backupErrors: {
+    json: 'This file is not valid JSON.',
+    foreign: 'This file is not a Peaks Counter backup.',
+    newer: 'This backup was made by a newer version of the app.',
+    invalid: 'This file is not a valid Peaks Counter backup.',
+  } satisfies Record<BackupError, string>,
+
+  peakName: 'Peak name',
+  addPeakPlaceholder: 'Add a peak, e.g. Rysy',
+  elevationLabel: 'Elevation in metres (optional)',
+  add: 'Add',
+  noPeaks: 'No peaks yet. Add the first one above.',
+  showAscents: (name: string) => `${name}: show ascent dates`,
+  last: (date: string) => `last ${date}`,
+  removeLastLabel: (name: string) => `Remove last logged ascent of ${name}`,
+  addAscentLabel: (name: string) => `Add ascent of ${name}`,
+  listHint: 'Tap a peak to see all its ascent dates or log a past one.',
+
+  edit: 'Edit',
+  save: 'Save',
+  plusToday: '+1 today',
+  logEarlier: 'Log an earlier ascent',
+  kgpAuto: (name: string) => `Auto: ${name}`,
+  kgpAutoNone: 'Auto: no match by name',
+  kgpNone: 'Not a KGP peak',
+  kgpSelectLabel: 'Korona Gór Polski peak',
+  history: 'History',
+  noAscents: 'No ascents yet.',
+  remove: 'Remove',
+  removeAscentConfirm: (date: string) => `Remove the ascent on ${date}?`,
+  deletePeak: 'Delete peak',
+  deletePeakConfirm: (name: string, ascents: string) => `Delete ${name} and all ${ascents}?`,
+
+  kgpReached: 'Korona Gór Polski: reached',
+  kgpNotReached: 'Korona Gór Polski: not reached yet',
+  kgpCardLabel: (done: number, total: number) => `Korona Gór Polski: ${done} of ${total} reached. Show list`,
+  peaksReached: 'peaks reached',
+  crownComplete: 'Crown complete. Congratulations!',
+  remaining: 'Remaining',
+  reached: 'Reached',
+  open: 'Open',
+  addToMyPeaks: '+ Add to my peaks',
+  addToMyPeaksLabel: (name: string) => `Add ${name} to my peaks`,
+  firstOn: (date: string) => `first ${date}`,
+  kgpHint: 'Your peaks count automatically when the name matches. To link a peak by hand, open it and pick its KGP peak.',
+
+  language: 'Language',
+  theme: 'Theme',
+  themeAuto: 'Auto',
+  themeLight: 'Day',
+  themeDark: 'Night',
+  themeAutoHelp: 'Auto follows your phone: day when it is light, night when it is dark.',
+  kgpToggle: 'Korona Gór Polski',
+  kgpToggleHelp: 'Progress card, KGP badges and the list of the 28 peaks.',
+}
+
+export type Strings = typeof en
+
+const pl: Strings = {
+  appTitle: 'Licznik Szczytów',
+  peaks: ['szczyt', 'szczyty', 'szczytów'],
+  ascents: ['wejście', 'wejścia', 'wejść'],
+  backToPeaks: '‹ Szczyty',
+  backToPeaksLabel: 'Wróć do listy szczytów',
+  settings: 'Ustawienia',
+  undo: 'Cofnij',
+  newKgpToast: (name, done, total) => `👑 Nowy szczyt KGP: ${name} (${done}/${total})`,
+  plusToast: (name) => `+1: ${name}`,
+  minusToast: (name, date) => `−1: ${name} (${date})`,
+
+  backup: 'Kopia zapasowa',
+  backupIntro: 'Dane są zapisane tylko w tej przeglądarce. Co jakiś czas eksportuj je do pliku, żeby ich nie stracić.',
+  exportFile: 'Eksportuj do pliku',
+  importFile: 'Importuj z pliku',
+  importDialog: 'Import kopii zapasowej',
+  fileHas: 'zawiera',
+  and: 'i',
+  merge: 'Scal',
+  replaceAll: 'Zastąp wszystko',
+  cancel: 'Anuluj',
+  mergeHelp: 'Scalenie zachowuje wszystko, co tu jest, i dodaje nowe wpisy. Zastąpienie ustawia dane jak w pliku.',
+  merged: (peaks, ascents) => `Scalono: dodano ${peaks} i ${ascents}.`,
+  restored: (peaks, ascents) => `Przywrócono ${peaks} i ${ascents}.`,
+  replaceConfirm: (peaks) => `Zastąpić wszystkie dane (${peaks}) na tym urządzeniu kopią? Tego nie da się cofnąć.`,
+  backupErrors: {
+    json: 'Ten plik nie jest poprawnym plikiem JSON.',
+    foreign: 'Ten plik nie jest kopią Licznika Szczytów.',
+    newer: 'Ta kopia pochodzi z nowszej wersji aplikacji.',
+    invalid: 'Ten plik nie jest poprawną kopią Licznika Szczytów.',
+  },
+
+  peakName: 'Nazwa szczytu',
+  addPeakPlaceholder: 'Szczyt, np. Rysy',
+  elevationLabel: 'Wysokość w metrach (opcjonalnie)',
+  add: 'Dodaj',
+  noPeaks: 'Nie ma jeszcze szczytów. Dodaj pierwszy powyżej.',
+  showAscents: (name) => `${name}: pokaż daty wejść`,
+  last: (date) => `ostatnio ${date}`,
+  removeLastLabel: (name) => `Usuń ostatnie wejście na ${name}`,
+  addAscentLabel: (name) => `Dodaj wejście na ${name}`,
+  listHint: 'Dotknij szczytu, aby zobaczyć daty wejść lub dodać wcześniejsze.',
+
+  edit: 'Edytuj',
+  save: 'Zapisz',
+  plusToday: '+1 dziś',
+  logEarlier: 'Dodaj wcześniejsze wejście',
+  kgpAuto: (name) => `Auto: ${name}`,
+  kgpAutoNone: 'Auto: brak dopasowania po nazwie',
+  kgpNone: 'Nie należy do KGP',
+  kgpSelectLabel: 'Szczyt Korony Gór Polski',
+  history: 'Historia',
+  noAscents: 'Brak wejść.',
+  remove: 'Usuń',
+  removeAscentConfirm: (date) => `Usunąć wejście z ${date}?`,
+  deletePeak: 'Usuń szczyt',
+  deletePeakConfirm: (name, ascents) => `Usunąć ${name} razem z zapisanymi wejściami (${ascents})?`,
+
+  kgpReached: 'Korona Gór Polski: zdobyty',
+  kgpNotReached: 'Korona Gór Polski: jeszcze nie zdobyty',
+  kgpCardLabel: (done, total) => `Korona Gór Polski: zdobyto ${done} z ${total}. Pokaż listę`,
+  peaksReached: 'zdobytych szczytów',
+  crownComplete: 'Korona zdobyta. Gratulacje!',
+  remaining: 'Do zdobycia',
+  reached: 'Zdobyte',
+  open: 'Otwórz',
+  addToMyPeaks: '+ Dodaj do moich szczytów',
+  addToMyPeaksLabel: (name) => `Dodaj ${name} do moich szczytów`,
+  firstOn: (date) => `pierwsze wejście ${date}`,
+  kgpHint: 'Szczyty liczą się automatycznie, gdy nazwa się zgadza. Aby przypisać szczyt ręcznie, otwórz go i wybierz szczyt KGP.',
+
+  language: 'Język',
+  theme: 'Motyw',
+  themeAuto: 'Auto',
+  themeLight: 'Dzień',
+  themeDark: 'Noc',
+  themeAutoHelp: 'Auto podąża za telefonem: dzień, gdy jest jasny motyw, noc, gdy ciemny.',
+  kgpToggle: 'Korona Gór Polski',
+  kgpToggleHelp: 'Karta postępu, odznaki KGP i lista 28 szczytów.',
+}
+
+export const STRINGS: Record<Lang, Strings> = { en, pl }
+
+export interface I18n {
+  lang: Lang
+  t: Strings
+  /** "3 peaks", "5 szczytów" */
+  count: (n: number, forms: Forms) => string
+  /** Just the word for a count: "ascents", "wejść" */
+  word: (n: number, forms: Forms) => string
+  fmtDate: (iso: string) => string
+}
+
+export function makeI18n(lang: Lang): I18n {
+  const word: I18n['word'] = (n, forms) => pluralForm(lang, n, forms)
+  return {
+    lang,
+    t: STRINGS[lang],
+    word,
+    count: (n, forms) => `${n} ${word(n, forms)}`,
+    fmtDate: (iso) =>
+      new Date(iso).toLocaleDateString(lang === 'pl' ? 'pl-PL' : 'en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      }),
+  }
+}
+
+export const I18nContext = createContext<I18n>(makeI18n('en'))
+export const useI18n = () => useContext(I18nContext)

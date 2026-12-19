@@ -8,6 +8,14 @@
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Peaks Counter</title>
+    <script>
+      // Paint the chosen theme before the app loads, so there is no flash (see src/settings.ts).
+      try {
+        var t = (JSON.parse(localStorage.getItem('peaks-counter:settings') || 'null') || {}).theme
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

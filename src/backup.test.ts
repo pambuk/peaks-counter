@@ -26,13 +26,13 @@ describe('backup', () => {
     expect(r.ok).toBe(true)
   })
 
-  it('rejects broken or foreign files with a readable error', () => {
-    expect(parseBackup('not json')).toEqual({ ok: false, error: 'This file is not valid JSON.' })
+  it('rejects broken or foreign files with an error code', () => {
+    expect(parseBackup('not json')).toEqual({ ok: false, error: 'json' })
     expect(parseBackup('{"app":"other","version":1,"peaks":[],"ascents":[]}').ok).toBe(false)
     expect(parseBackup('{"version":1,"peaks":"nope","ascents":[]}').ok).toBe(false)
     expect(parseBackup('{"version":2,"peaks":[],"ascents":[]}')).toEqual({
       ok: false,
-      error: 'This backup was made by a newer version of the app.',
+      error: 'newer',
     })
   })
 
