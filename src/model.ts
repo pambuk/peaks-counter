@@ -13,6 +13,17 @@ export interface Peak {
    * name matching. Absent means "match by name". Optional, so old data stays valid.
    */
   kgpId?: string
+  /** Links to photo albums (e.g. Google Photos) from hikes to this peak. Photos are not stored here. */
+  albums?: PhotoAlbum[]
+}
+
+export interface PhotoAlbum {
+  id: string
+  url: string
+  /** Optional label, e.g. "Winter with Ola". */
+  title?: string
+  /** Optional ascent (visit) this album belongs to. May point at a removed ascent; treat that as unlinked. */
+  ascentId?: string
 }
 
 export interface Ascent {
@@ -70,6 +81,62 @@ export function setPeakKgp(data: AppData, id: string, kgpId: string | undefined)
       return next
     }),
   }
+}
+
+/**
+ * Cleans up what the user typed as an album link: trims it, adds https:// when the scheme is missing,
+ * and returns undefined for anything that is not an http(s) URL.
+ */
+export function normalizeAlbumUrl(input: string): string | undefined {
+  let s = input.trim()
+  if (!s) return undefined
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = `https://${s}`
+  try {
+    const u = new URL(s)
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return undefined
+    if (!u.hostname.includes('.')) return undefined
+    return u.href
+  } catch {
+    return undefined
+  }
+}
+
+/** Adds an album link to a peak. Ignores invalid URLs and a URL the peak already has. */
+export function addAlbum(data: AppData, peakId: string, url: string, title?: string, ascentId?: string): AppData {
+  const href = normalizeAlbumUrl(url)
+  if (!href) return data
+  return {
+    ...data,
+    peaks: data.peaks.map((p) => {
+      if (p.id !== peakId || p.albums?.some((a) => a.url === href)) return p
+      const album: PhotoAlbum = { id: newId(), url: href }
+      const label = title?.trim()
+      if (label) album.title = label
+      if (ascentId) album.ascentId = ascentId
+      return { ...p, albums: [...(p.albums ?? []), album] }
+    }),
+  }
+}
+
+export function removeAlbum(data: AppData, peakId: string, albumId: string): AppData {
+  return {
+    ...data,
+    peaks: data.peaks.map((p) => {
+      if (p.id !== peakId || !p.albums) return p
+      const albums = p.albums.filter((a) => a.id !== albumId)
+      const next: Peak = { ...p, albums }
+      if (!albums.length) delete next.albums
+      return next
+    }),
+  }
+}
+
+/** A peak's albums with the date of the visit each belongs to (if that ascent still exists), newest visit first. */
+export function albumsFor(data: AppData, peak: Peak): { album: PhotoAlbum; date?: string }[] {
+  const dates = new Map(data.ascents.filter((a) => a.peakId === peak.id).map((a) => [a.id, a.date]))
+  return (peak.albums ?? [])
+    .map((album) => ({ album, date: album.ascentId ? dates.get(album.ascentId) : undefined }))
+    .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
 }
 
 /** Removes a peak and all of its ascents. */
@@ -130,6 +197,8 @@ export function parseData(raw: unknown): AppData | null {
     const peak: Peak = { id: p.id, name: p.name, createdAt: typeof p.createdAt === 'string' ? p.createdAt : new Date(0).toISOString() }
     if (typeof p.elevation === 'number' && Number.isFinite(p.elevation)) peak.elevation = p.elevation
     if (typeof p.kgpId === 'string' && p.kgpId) peak.kgpId = p.kgpId
+    const albums = parseAlbums(p.albums)
+    if (albums.length) peak.albums = albums
     peaks.push(peak)
   }
   const ids = new Set(peaks.map((p) => p.id))
@@ -139,4 +208,20 @@ export function parseData(raw: unknown): AppData | null {
     if (ids.has(a.peakId)) ascents.push({ id: a.id, peakId: a.peakId, date: a.date })
   }
   return { version: 1, peaks, ascents }
+}
+
+/** Keeps the valid album entries of untrusted input; bad entries are dropped instead of failing the whole file. */
+function parseAlbums(raw: unknown): PhotoAlbum[] {
+  if (!Array.isArray(raw)) return []
+  const out: PhotoAlbum[] = []
+  for (const a of raw as Record<string, unknown>[]) {
+    if (!a || typeof a.id !== 'string' || typeof a.url !== 'string') continue
+    const url = normalizeAlbumUrl(a.url)
+    if (!url) continue
+    const album: PhotoAlbum = { id: a.id, url }
+    if (typeof a.title === 'string' && a.title.trim()) album.title = a.title.trim()
+    if (typeof a.ascentId === 'string' && a.ascentId) album.ascentId = a.ascentId
+    out.push(album)
+  }
+  return out
 }

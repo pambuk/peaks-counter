@@ -56,6 +56,7 @@ const nameKey = (name: string) => name.trim().toLocaleLowerCase()
 export interface MergeStats {
   peaksAdded: number
   ascentsAdded: number
+  albumsAdded: number
 }
 
 /**
@@ -88,30 +89,66 @@ export function mergeData(current: AppData, incoming: AppData): { data: AppData;
       }
       continue
     }
-    peaks.push(p)
-    byId.set(p.id, p)
-    byName.set(nameKey(p.name), p)
+    // Albums are added below, once we know which local ascent each incoming ascent became.
+    const { albums: _albums, ...fresh } = p
+    peaks.push(fresh)
+    byId.set(p.id, fresh)
+    byName.set(nameKey(p.name), fresh)
     peakIdMap.set(p.id, p.id)
     peaksAdded++
   }
 
   const ascents: Ascent[] = [...current.ascents]
   const ascentIds = new Set(ascents.map((a) => a.id))
-  const seen = new Set(ascents.map((a) => `${a.peakId}|${a.date}`))
+  const seen = new Map(ascents.map((a) => [`${a.peakId}|${a.date}`, a.id]))
+  const ascentIdMap = new Map<string, string>() // incoming ascent id -> local ascent id
   let ascentsAdded = 0
 
   for (const a of incoming.ascents) {
     const peakId = peakIdMap.get(a.peakId)
-    if (!peakId || ascentIds.has(a.id)) continue
+    if (!peakId) continue
+    if (ascentIds.has(a.id)) {
+      ascentIdMap.set(a.id, a.id)
+      continue
+    }
     const key = `${peakId}|${a.date}`
-    if (seen.has(key)) continue
+    const same = seen.get(key)
+    if (same) {
+      ascentIdMap.set(a.id, same)
+      continue
+    }
     ascents.push({ ...a, peakId })
     ascentIds.add(a.id)
-    seen.add(key)
+    seen.set(key, a.id)
+    ascentIdMap.set(a.id, a.id)
     ascentsAdded++
   }
 
-  return { data: { version: 1, peaks, ascents }, stats: { peaksAdded, ascentsAdded } }
+  // Album links: add the ones a peak doesn't have yet (same URL = same album), pointing at the local visit.
+  let albumsAdded = 0
+  for (const p of incoming.peaks) {
+    if (!p.albums?.length) continue
+    const i = peaks.findIndex((q) => q.id === peakIdMap.get(p.id))
+    if (i < 0) continue
+    const local = peaks[i]
+    const albums = [...(local.albums ?? [])]
+    const urls = new Set(albums.map((a) => a.url))
+    const ids = new Set(albums.map((a) => a.id))
+    for (const album of p.albums) {
+      if (urls.has(album.url) || ids.has(album.id)) continue
+      const next = { ...album }
+      const ascentId = album.ascentId && ascentIdMap.get(album.ascentId)
+      if (ascentId) next.ascentId = ascentId
+      else delete next.ascentId
+      albums.push(next)
+      urls.add(next.url)
+      ids.add(next.id)
+      albumsAdded++
+    }
+    if (albums.length !== (local.albums?.length ?? 0)) peaks[i] = { ...local, albums }
+  }
+
+  return { data: { version: 1, peaks, ascents }, stats: { peaksAdded, ascentsAdded, albumsAdded } }
 }
 
 // Chrome only shares a short list of file types and .json is not on it, so the shared copy is a .txt

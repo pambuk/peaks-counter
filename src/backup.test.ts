@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { backupFileName, mergeData, parseBackup, toBackupJson } from './backup'
-import { type AppData, addAscent, addPeak, countFor, emptyData, makeAscent } from './model'
+import { type AppData, addAlbum, addAscent, addPeak, countFor, emptyData, makeAscent } from './model'
 
 const sample = (): AppData => {
   let d = addPeak(emptyData(), 'Rysy', 2499)
@@ -45,13 +45,13 @@ describe('mergeData', () => {
   it('is a no-op when importing the same data twice', () => {
     const d = sample()
     const { data, stats } = mergeData(d, d)
-    expect(stats).toEqual({ peaksAdded: 0, ascentsAdded: 0 })
+    expect(stats).toEqual({ peaksAdded: 0, ascentsAdded: 0, albumsAdded: 0 })
     expect(data.ascents).toHaveLength(3)
   })
 
   it('adds new peaks and ascents into an empty device', () => {
     const { data, stats } = mergeData(emptyData(), sample())
-    expect(stats).toEqual({ peaksAdded: 2, ascentsAdded: 3 })
+    expect(stats).toEqual({ peaksAdded: 2, ascentsAdded: 3, albumsAdded: 0 })
     expect(data.peaks).toHaveLength(2)
   })
 
@@ -61,7 +61,7 @@ describe('mergeData', () => {
     local = addAscent(local, makeAscent(localRysy.id, new Date('2023-06-01T12:00:00Z')))
 
     const { data, stats } = mergeData(local, sample())
-    expect(stats).toEqual({ peaksAdded: 1, ascentsAdded: 3 })
+    expect(stats).toEqual({ peaksAdded: 1, ascentsAdded: 3, albumsAdded: 0 })
     expect(data.peaks.map((p) => p.name).sort()).toEqual(['Giewont', 'rysy'])
     expect(countFor(data, localRysy.id)).toBe(3)
     // Local name is kept, missing elevation is filled in from the backup.
@@ -74,6 +74,48 @@ describe('mergeData', () => {
     const { data } = mergeData(local, other)
     expect(data.peaks).toHaveLength(3)
     expect(data.ascents).toEqual(local.ascents)
+  })
+})
+
+describe('album links in backups', () => {
+  it('survive export and import', () => {
+    let d = sample()
+    d = addAlbum(d, d.peaks[0].id, 'https://photos.app.goo.gl/a', 'Lato', d.ascents[1].id)
+    const r = parseBackup(toBackupJson(d))
+    expect(r.ok && r.data.peaks[0].albums).toEqual(d.peaks[0].albums)
+  })
+
+  it('merge adds new albums by URL and re-points them at the matching local visit', () => {
+    const local = sample()
+    // Same hikes logged on another device: different ids, same peak names and dates.
+    let other = emptyData()
+    other = addPeak(other, 'rysy')
+    const rysy = other.peaks[0].id
+    const visit = makeAscent(rysy, new Date('2025-07-01T12:00:00Z'))
+    other = addAscent(other, visit)
+    other = addAlbum(other, rysy, 'https://photos.app.goo.gl/a', undefined, visit.id)
+    other = addAlbum(other, rysy, 'https://photos.app.goo.gl/b')
+
+    let { data, stats } = mergeData(local, other)
+    expect(stats).toEqual({ peaksAdded: 0, ascentsAdded: 0, albumsAdded: 2 })
+    const albums = data.peaks[0].albums!
+    expect(albums.map((a) => a.url)).toEqual(['https://photos.app.goo.gl/a', 'https://photos.app.goo.gl/b'])
+    const localVisit = local.ascents.find((a) => a.date === visit.date)!
+    expect(albums[0].ascentId).toBe(localVisit.id)
+    expect(albums[1].ascentId).toBeUndefined()
+
+    // Importing again changes nothing.
+    ;({ data, stats } = mergeData(data, other))
+    expect(stats.albumsAdded).toBe(0)
+    expect(data.peaks[0].albums).toHaveLength(2)
+  })
+
+  it('merge brings albums along with a new peak', () => {
+    let other = addPeak(emptyData(), 'Śnieżka')
+    other = addAlbum(other, other.peaks[0].id, 'https://photos.app.goo.gl/c')
+    const { data, stats } = mergeData(sample(), other)
+    expect(stats).toEqual({ peaksAdded: 1, ascentsAdded: 0, albumsAdded: 1 })
+    expect(data.peaks[2].albums?.[0].url).toBe('https://photos.app.goo.gl/c')
   })
 })
 
