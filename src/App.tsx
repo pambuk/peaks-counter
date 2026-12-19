@@ -18,6 +18,7 @@ import {
 import { downloadBackup, mergeData, parseBackup } from './backup'
 import { useAppData } from './useAppData'
 import { PixelIcon, PixelLandscape } from './PixelArt'
+import { burstFrom } from './confetti'
 import { KGP_NONE, KGP_PEAKS, kgpFor, kgpProgress, matchKgpByName, type KgpPeak } from './kgp'
 
 interface Toast {
@@ -53,12 +54,13 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), UNDO_MS)
   }
 
-  const climb = (peak: Peak, date?: Date) => {
+  const climb = (peak: Peak, date?: Date, from?: Element) => {
     const ascent = makeAscent(peak.id, date)
     const kgp = kgpFor(peak)
     const before = kgp ? kgpProgress(data) : undefined
     const newKgp = kgp && !before?.items.find((i) => i.kgp.id === kgp.id)?.firstReached
     update((d) => addAscent(d, ascent))
+    burstFrom(from, { big: Boolean(newKgp) })
     showUndo({
       message: newKgp ? `👑 New KGP peak: ${kgp.name} (${before!.done + 1}/${before!.total})` : `+1 on ${peak.name}`,
       undo: () => update((d) => removeAscent(d, ascent.id)),
@@ -124,7 +126,7 @@ export default function App() {
             key={selected.id}
             peak={selected}
             data={data}
-            onClimb={(date) => climb(selected, date)}
+            onClimb={(date, from) => climb(selected, date, from)}
             onRemoveAscent={(id) => update((d) => removeAscent(d, id))}
             onSave={(name, elev) => update((d) => updatePeak(d, selected.id, name, elev))}
             onSetKgp={(id) => update((d) => setPeakKgp(d, selected.id, id))}
@@ -151,7 +153,7 @@ export default function App() {
                 const k = kgpFor(p)
                 return k ? (kgpDone.has(k.id) ? 'done' : 'todo') : undefined
               }}
-              onClimb={(p) => climb(p)}
+              onClimb={(p, from) => climb(p, undefined, from)}
               onUnclimb={unclimb}
               onOpen={(p) => openPeak(p.id)}
             />
@@ -306,7 +308,7 @@ function PeakList({
   countOf: (id: string) => number
   lastOf: (id: string) => string | undefined
   kgpState: (p: Peak) => 'done' | 'todo' | undefined
-  onClimb: (p: Peak) => void
+  onClimb: (p: Peak, from: Element) => void
   onUnclimb: (p: Peak) => void
   onOpen: (p: Peak) => void
 }) {
@@ -347,7 +349,7 @@ function PeakList({
               <span className="count" aria-label={`${n} ascents`}>
                 {n}
               </span>
-              <button className="plus" onClick={() => onClimb(p)} aria-label={`Add ascent of ${p.name}`}>
+              <button className="plus" onClick={(e) => onClimb(p, e.currentTarget)} aria-label={`Add ascent of ${p.name}`}>
                 +1
               </button>
             </li>
@@ -370,7 +372,7 @@ function PeakDetail({
 }: {
   peak: Peak
   data: Parameters<typeof ascentsFor>[0]
-  onClimb: (date?: Date) => void
+  onClimb: (date?: Date, from?: Element) => void
   onRemoveAscent: (id: string) => void
   onSave: (name: string, elevation?: number) => void
   onSetKgp: (kgpId: string | undefined) => void
@@ -428,7 +430,7 @@ function PeakDetail({
         <span className="muted">{ascents.length === 1 ? 'ascent' : 'ascents'}</span>
       </div>
 
-      <button className="plus wide" onClick={() => onClimb()}>
+      <button className="plus wide" onClick={(e) => onClimb(undefined, e.currentTarget)}>
         <PixelIcon name="flag" /> +1 today
       </button>
 
@@ -438,7 +440,7 @@ function PeakDetail({
           e.preventDefault()
           if (!date) return
           // Noon local time keeps the calendar day stable across time zones.
-          onClimb(new Date(`${date}T12:00:00`))
+          onClimb(new Date(`${date}T12:00:00`), e.currentTarget.querySelector('button[type=submit]') ?? undefined)
         }}
       >
         <label>
