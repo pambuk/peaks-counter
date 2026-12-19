@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { AppData } from './model'
-import { loadData, requestPersistentStorage, saveData, STORAGE_KEY } from './storage'
+import { loadData, saveData, STORAGE_KEY } from './storage'
 
 /** App state backed by localStorage; also picks up changes made in another tab. */
 export function useAppData() {
   const [data, setData] = useState<AppData>(loadData)
 
   useEffect(() => {
-    void requestPersistentStorage()
     const onStorage = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY) setData(loadData())
     }

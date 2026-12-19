@@ -156,13 +156,13 @@ main { padding: 16px; }
 .peak, .kgp-card, .backup-confirm { box-shadow: 4px 4px 0 var(--edge); }
 
 /* Chunky push buttons that sink when pressed. */
-.add-form button, .past button, .plus, .minus, .backup-confirm button:not(.link), .toast button {
+.add-form button, .past button, .plus, .minus, .backup-confirm button:not(.link), .toast button, .nudge-go, .share-btn {
   border: 3px solid var(--edge); border-radius: 0; font-weight: 700;
   box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.25), 3px 3px 0 var(--edge);
   transition: transform 60ms steps(1), box-shadow 60ms steps(1);
 }
 .add-form button:active, .past button:active, .plus:active, .minus:active,
-.backup-confirm button:not(.link):active, .toast button:active {
+.backup-confirm button:not(.link):active, .toast button:active, .nudge-go:active, .share-btn:active {
   transform: translate(3px, 3px);
   box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.25), 0 0 0 var(--edge);
 }
@@ -229,6 +229,20 @@ button:disabled { opacity: 0.5; cursor: default; }
 .backup-confirm p { margin: 0 0 4px; }
 .backup-confirm button:not(.link) { padding: 8px 14px; background: var(--brand); color: #fff; }
 .backup-confirm button.danger { background: var(--danger); }
+.persist-ok { color: var(--accent); }
+.persist-warn { color: var(--danger); }
+
+/* Backup reminder: a gold pixel box above the list. */
+.nudge {
+  margin: 0 0 16px; padding: 10px 12px;
+  border: 3px solid var(--edge); background: var(--gold-bg); color: var(--gold-ink);
+  box-shadow: 4px 4px 0 var(--edge);
+}
+.nudge p { margin: 0 0 4px; }
+.nudge-title { font-family: var(--display-font); font-size: 0.72rem; letter-spacing: 0.03em; }
+.nudge-actions { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
+.nudge .link { color: var(--gold-ink); }
+.nudge-go, .share-btn { padding: 8px 14px; background: var(--brand); color: #fff; }
 .backup-status { margin: 12px 0 0; color: var(--accent); }
 .backup-status.error { color: var(--danger); }
 

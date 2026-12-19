@@ -15,7 +15,9 @@ import {
   type AppData,
   type Peak,
 } from './model'
-import { downloadBackup, mergeData, parseBackup } from './backup'
+import { canShareBackup, downloadBackup, mergeData, parseBackup, shareBackup } from './backup'
+import { backedUp, backupStatus, loadBackupMeta, saveBackupMeta, snoozed, type BackupMeta, type BackupStatus } from './backupReminder'
+import { requestPersistentStorage } from './storage'
 import { useAppData } from './useAppData'
 import { PixelIcon, PixelLandscape } from './PixelArt'
 import { burstFrom } from './confetti'
@@ -25,7 +27,7 @@ import { useSettings, type Lang, type Settings, type Theme } from './settings'
 
 interface Toast {
   message: string
-  undo: () => void
+  undo?: () => void
 }
 
 const UNDO_MS = 6000
@@ -62,6 +64,7 @@ export default function App() {
     const before = kgp ? kgpProgress(data) : undefined
     const newKgp = kgp && !before?.items.find((i) => i.kgp.id === kgp.id)?.firstReached
     update((d) => addAscent(d, ascent))
+    askPersist()
     burstFrom(from, { big: Boolean(newKgp) })
     showUndo({
       message: newKgp ? t.newKgpToast(kgp.name, before!.done + 1, before!.total) : t.plusToast(peak.name),
@@ -79,14 +82,57 @@ export default function App() {
     })
   }
 
+  const showMessage = (message: string) => showUndo({ message })
+
   const undo = () => {
-    if (!toast) return
+    if (!toast?.undo) return
     toast.undo()
     window.clearTimeout(toastTimer.current)
     setToast(null)
   }
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+
+  // Ask the browser to keep our data. Chrome answers on its own (no prompt) and is likelier to say yes once
+  // the app is installed or used a lot, so ask again after each climb and on install until it agrees.
+  const [persisted, setPersisted] = useState<boolean | undefined>(undefined)
+  const persistedRef = useRef(persisted)
+  persistedRef.current = persisted
+  const askPersist = () => {
+    if (persistedRef.current !== true) void requestPersistentStorage().then(setPersisted)
+  }
+  useEffect(() => {
+    askPersist()
+    window.addEventListener('appinstalled', askPersist)
+    return () => window.removeEventListener('appinstalled', askPersist)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const [backupMeta, setBackupMeta] = useState<BackupMeta>(loadBackupMeta)
+  const changeBackupMeta = (meta: BackupMeta) => {
+    saveBackupMeta(meta)
+    setBackupMeta(meta)
+  }
+  const backup = useMemo(() => backupStatus(data, backupMeta), [data, backupMeta])
+  const shareable = useMemo(canShareBackup, [])
+
+  /** Shares (or saves) a backup; remembers it unless the user closed the share sheet. */
+  const doBackup = async (how: 'share' | 'file'): Promise<string | null> => {
+    let message = t.backupSaved
+    if (how === 'share') {
+      const result = await shareBackup(data)
+      if (result === 'cancelled') return null
+      if (result === 'shared') message = t.backupShared
+      else {
+        downloadBackup(data)
+        message = t.shareFailed
+      }
+    } else {
+      downloadBackup(data)
+    }
+    changeBackupMeta(backedUp(data))
+    return message
+  }
 
   const selectedId = view.kind === 'peak' ? view.id : null
   const showKgp = view.kind === 'kgp' && settings.kgp
@@ -151,6 +197,14 @@ export default function App() {
           />
         ) : (
           <>
+            {backup.remind && (
+              <BackupNudge
+                status={backup}
+                lastAt={backupMeta.lastAt}
+                onBackup={() => void doBackup(shareable ? 'share' : 'file').then((m) => m && showMessage(m))}
+                onLater={() => changeBackupMeta(snoozed(backupMeta))}
+              />
+            )}
             {settings.kgp && <KgpCard done={kgp.done} total={kgp.total} onOpen={() => go({ kind: 'kgp' })} />}
             <AddPeakForm onAdd={(name, elev) => update((d) => addPeak(d, name, elev))} />
             <PeakList
@@ -165,7 +219,14 @@ export default function App() {
               onUnclimb={unclimb}
               onOpen={(p) => openPeak(p.id)}
             />
-            <BackupSection data={data} onImport={(fn) => update(fn)} />
+            <BackupSection
+              data={data}
+              lastAt={backupMeta.lastAt}
+              persisted={persisted}
+              shareable={shareable}
+              onBackup={doBackup}
+              onImport={(fn) => update(fn)}
+            />
           </>
         )}
       </main>
@@ -173,7 +234,7 @@ export default function App() {
       {toast && (
         <div className="toast" role="status">
           <span>{toast.message}</span>
-          <button onClick={undo}>{t.undo}</button>
+          {toast.undo && <button onClick={undo}>{t.undo}</button>}
         </div>
       )}
     </div>
@@ -257,11 +318,66 @@ function SettingsView({ settings, onChange }: { settings: Settings; onChange: (p
   )
 }
 
-function BackupSection({ data, onImport }: { data: AppData; onImport: (fn: (d: AppData) => AppData) => void }) {
+function BackupNudge({
+  status,
+  lastAt,
+  onBackup,
+  onLater,
+}: {
+  status: BackupStatus
+  lastAt?: string
+  onBackup: () => void
+  onLater: () => void
+}) {
+  const { t, count, fmtDate } = useI18n()
+  const things = [
+    status.newClimbs ? count(status.newClimbs, t.ascents) : null,
+    status.newPeaks ? count(status.newPeaks, t.peaks) : null,
+  ]
+    .filter(Boolean)
+    .join(` ${t.and} `)
+  return (
+    <section className="nudge" role="status">
+      <p className="nudge-title">
+        <PixelIcon name="disk" /> {t.nudgeTitle}
+      </p>
+      <p className="nudge-text">{lastAt ? t.nudgeSince(fmtDate(lastAt), things) : t.nudgeNever(things)}</p>
+      <div className="nudge-actions">
+        <button className="nudge-go" onClick={onBackup}>
+          {t.backUpNow}
+        </button>
+        <button className="link" onClick={onLater}>
+          {t.later}
+        </button>
+      </div>
+    </section>
+  )
+}
+
+function BackupSection({
+  data,
+  lastAt,
+  persisted,
+  shareable,
+  onBackup,
+  onImport,
+}: {
+  data: AppData
+  lastAt?: string
+  persisted?: boolean
+  shareable: boolean
+  onBackup: (how: 'share' | 'file') => Promise<string | null>
+  onImport: (fn: (d: AppData) => AppData) => void
+}) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<{ name: string; data: AppData } | null>(null)
   const [status, setStatus] = useState<{ text: string; error?: boolean } | null>(null)
-  const { t, count } = useI18n()
+  const { t, count, fmtDate } = useI18n()
+
+  const backupTo = async (how: 'share' | 'file') => {
+    const message = await onBackup(how)
+    if (message) setStatus({ text: message })
+  }
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
@@ -296,9 +412,23 @@ function BackupSection({ data, onImport }: { data: AppData; onImport: (fn: (d: A
     <section className="backup">
       <h3>{t.backup}</h3>
       <p className="muted">{t.backupIntro}</p>
+      <p className="muted">
+        <PixelIcon name="disk" /> {lastAt ? t.lastBackup(fmtDate(lastAt)) : t.noBackupYet}
+      </p>
+      {persisted !== undefined && (
+        <p className={persisted ? 'muted persist-ok' : 'muted persist-warn'}>
+          {persisted ? '✓ ' : '! '}
+          {persisted ? t.persistedYes : t.persistedNo}
+        </p>
+      )}
       <div className="backup-actions">
-        <button className="link" onClick={() => downloadBackup(data)} disabled={!data.peaks.length}>
-          {t.exportFile}
+        {shareable && (
+          <button className="share-btn" onClick={() => void backupTo('share')} disabled={!data.peaks.length}>
+            {t.shareBackup}
+          </button>
+        )}
+        <button className="link" onClick={() => void backupTo('file')} disabled={!data.peaks.length}>
+          {t.saveFile}
         </button>
         <button className="link" onClick={() => fileInput.current?.click()}>
           {t.importFile}
@@ -306,7 +436,7 @@ function BackupSection({ data, onImport }: { data: AppData; onImport: (fn: (d: A
         <input
           ref={fileInput}
           type="file"
-          accept="application/json,.json"
+          accept="application/json,.json,text/plain,.txt"
           hidden
           onChange={(e) => {
             void onFile(e.target.files?.[0])
@@ -332,6 +462,7 @@ function BackupSection({ data, onImport }: { data: AppData; onImport: (fn: (d: A
           <p className="muted">{t.mergeHelp}</p>
         </div>
       )}
+      {shareable && <p className="muted">{t.shareHelp}</p>}
       {status && (
         <p className={status.error ? 'backup-status error' : 'backup-status'} role="status">
           {status.text}

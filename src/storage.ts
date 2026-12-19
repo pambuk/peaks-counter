@@ -17,13 +17,17 @@ export function saveData(data: AppData): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
 }
 
-/** Ask the browser not to evict our data under storage pressure (best effort). */
-export async function requestPersistentStorage(): Promise<void> {
+/**
+ * Ask the browser not to evict our data under storage pressure (best effort). Chrome decides on its own,
+ * without a prompt, and says yes more readily once the app is installed or used often, so this is worth
+ * asking again later. Resolves whether the data is protected, or undefined if the browser can't tell.
+ */
+export async function requestPersistentStorage(): Promise<boolean | undefined> {
   try {
-    if (navigator.storage?.persist && !(await navigator.storage.persisted())) {
-      await navigator.storage.persist()
-    }
+    if (!navigator.storage?.persist) return undefined
+    if (await navigator.storage.persisted()) return true
+    return await navigator.storage.persist()
   } catch {
-    /* not supported; ignore */
+    return undefined
   }
 }

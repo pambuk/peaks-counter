@@ -114,6 +114,40 @@ export function mergeData(current: AppData, incoming: AppData): { data: AppData;
   return { data: { version: 1, peaks, ascents }, stats: { peaksAdded, ascentsAdded } }
 }
 
+// Chrome only shares a short list of file types and .json is not on it, so the shared copy is a .txt
+// holding the same JSON. Import reads either.
+export const shareFileName = (now: Date = new Date()) => backupFileName(now).replace(/\.json$/, '.txt')
+
+function backupShareFile(data: AppData): File | undefined {
+  if (typeof File === 'undefined') return undefined
+  return new File([toBackupJson(data)], shareFileName(), { type: 'text/plain' })
+}
+
+/** Can this browser hand a backup file to the phone's share sheet (Drive, Gmail, a chat...)? */
+export function canShareBackup(): boolean {
+  try {
+    const file = backupShareFile({ version: 1, peaks: [], ascents: [] })
+    return Boolean(file && navigator.canShare?.({ files: [file] }))
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Opens the share sheet with the backup file. Resolves 'shared' once the user picked a target,
+ * 'cancelled' if they closed the sheet, and 'failed' if the browser refused.
+ */
+export async function shareBackup(data: AppData): Promise<'shared' | 'cancelled' | 'failed'> {
+  const file = backupShareFile(data)
+  if (!file || !navigator.canShare?.({ files: [file] })) return 'failed'
+  try {
+    await navigator.share({ files: [file], title: file.name })
+    return 'shared'
+  } catch (e) {
+    return e instanceof DOMException && e.name === 'AbortError' ? 'cancelled' : 'failed'
+  }
+}
+
 /** Triggers a browser download of the backup file. */
 export function downloadBackup(data: AppData): void {
   const blob = new Blob([toBackupJson(data)], { type: 'application/json' })
