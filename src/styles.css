@@ -1,14 +1,16 @@
 /*
- * Pixelify Sans draws small digits ambiguously (2 vs 8, 7 vs 1), so digits
- * come from VT323, a pixel terminal font with very distinct numerals. The
- * unicode-range limits this face to 0-9; letters still use Pixelify Sans.
+ * Pixelify Sans draws small digits ambiguously (2 vs 8, 7 vs 1). Digits come
+ * from Press Start 2P instead, the chunky font of the big counters: its 8x8
+ * numerals stay distinct even when small. The unicode-range limits this face
+ * to 0-9, so letters still use Pixelify Sans; size-adjust scales the wide
+ * glyphs down to sit with the surrounding text.
  */
 @font-face {
   font-family: 'Pixel Digits';
-  src: url('../node_modules/@fontsource/vt323/files/vt323-latin-400-normal.woff2') format('woff2');
+  src: url('../node_modules/@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2') format('woff2');
   font-display: swap;
   unicode-range: U+0030-0039;
-  size-adjust: 125%;
+  size-adjust: 62%;
 }
 
 /*
