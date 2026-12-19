@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useHistoryView } from './useHistoryView'
 import {
   addAscent,
   addPeak,
@@ -42,8 +43,7 @@ const todayInput = () => {
 
 export default function App() {
   const [data, update] = useAppData()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [showKgp, setShowKgp] = useState(false)
+  const { view, go, back, home } = useHistoryView()
   const [toast, setToast] = useState<Toast | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
 
@@ -84,21 +84,15 @@ export default function App() {
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
+  const selectedId = view.kind === 'peak' ? view.id : null
+  const showKgp = view.kind === 'kgp'
   const selected = data.peaks.find((p) => p.id === selectedId) ?? null
   const totalAscents = data.ascents.length
   const kgp = useMemo(() => kgpProgress(data), [data])
   const kgpDone = useMemo(() => new Set(kgp.items.filter((i) => i.firstReached).map((i) => i.kgp.id)), [kgp])
   const subview = selected || showKgp
 
-  // Each screen starts at the top; the header height also changes between them.
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [selectedId, showKgp])
-
-  const openPeak = (id: string) => {
-    setShowKgp(false)
-    setSelectedId(id)
-  }
+  const openPeak = (id: string) => go({ kind: 'peak', id })
 
   return (
     <div className="app">
@@ -108,10 +102,7 @@ export default function App() {
           {subview ? (
             <button
               className="link"
-              onClick={() => {
-                setSelectedId(null)
-                setShowKgp(false)
-              }}
+              onClick={home}
               aria-label="Back to all peaks"
             >
               ‹ Peaks
@@ -139,7 +130,7 @@ export default function App() {
             onSetKgp={(id) => update((d) => setPeakKgp(d, selected.id, id))}
             onDelete={() => {
               update((d) => removePeak(d, selected.id))
-              setSelectedId(null)
+              back()
             }}
           />
         ) : showKgp ? (
@@ -150,7 +141,7 @@ export default function App() {
           />
         ) : (
           <>
-            <KgpCard done={kgp.done} total={kgp.total} onOpen={() => setShowKgp(true)} />
+            <KgpCard done={kgp.done} total={kgp.total} onOpen={() => go({ kind: 'kgp' })} />
             <AddPeakForm onAdd={(name, elev) => update((d) => addPeak(d, name, elev))} />
             <PeakList
               peaks={data.peaks}
@@ -162,7 +153,7 @@ export default function App() {
               }}
               onClimb={(p) => climb(p)}
               onUnclimb={unclimb}
-              onOpen={(p) => setSelectedId(p.id)}
+              onOpen={(p) => openPeak(p.id)}
             />
             <BackupSection data={data} onImport={(fn) => update(fn)} />
           </>
