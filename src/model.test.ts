@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addAscent, makeAscent, addPeak, ascentsFor, countFor, emptyData, lastClimbed, lastLogged, parseData, removeAscent, removePeak, updatePeak } from './model'
+import { addAlbum, albumsFor, normalizeAlbumUrl, removeAlbum, addAscent, makeAscent, addPeak, ascentsFor, countFor, emptyData, lastClimbed, lastLogged, parseData, removeAscent, removePeak, updatePeak } from './model'
 
 describe('model', () => {
   it('adds peaks, trimming names and ignoring blanks', () => {
@@ -66,5 +66,49 @@ describe('model', () => {
     expect(lastClimbed(d, id)).toBe(recent.date)
     d = removeAscent(d, backfilled.id)
     expect(lastLogged(d, id)).toEqual(recent)
+  })
+
+  it('normalizes album links and rejects non-links', () => {
+    expect(normalizeAlbumUrl('  photos.app.goo.gl/abc123 ')).toBe('https://photos.app.goo.gl/abc123')
+    expect(normalizeAlbumUrl('https://photos.google.com/share/XYZ?key=1')).toBe('https://photos.google.com/share/XYZ?key=1')
+    expect(normalizeAlbumUrl('javascript:alert(1)')).toBeUndefined()
+    expect(normalizeAlbumUrl('hello')).toBeUndefined()
+    expect(normalizeAlbumUrl('')).toBeUndefined()
+  })
+
+  it('links several albums to a peak, optionally to a visit, newest visit first', () => {
+    let d = addPeak(emptyData(), 'Babia Góra')
+    const peakId = d.peaks[0].id
+    const winter = makeAscent(peakId, new Date('2025-01-10T12:00:00Z'))
+    const summer = makeAscent(peakId, new Date('2025-07-10T12:00:00Z'))
+    d = addAscent(addAscent(d, winter), summer)
+    d = addAlbum(d, peakId, 'photos.app.goo.gl/w', ' Winter ', winter.id)
+    d = addAlbum(d, peakId, 'https://photos.app.goo.gl/old')
+    d = addAlbum(d, peakId, 'https://photos.app.goo.gl/s', '', summer.id)
+    d = addAlbum(d, peakId, 'https://photos.app.goo.gl/s') // duplicate ignored
+    d = addAlbum(d, peakId, 'not a link') // invalid ignored
+    expect(d.peaks[0].albums).toHaveLength(3)
+    const list = albumsFor(d, d.peaks[0])
+    expect(list.map((x) => x.album.url)).toEqual([
+      'https://photos.app.goo.gl/s',
+      'https://photos.app.goo.gl/w',
+      'https://photos.app.goo.gl/old',
+    ])
+    expect(list[1].album.title).toBe('Winter')
+    expect(list[0].date).toBe(summer.date)
+    // A removed visit leaves the album in place, just without a date.
+    d = removeAscent(d, summer.id)
+    expect(albumsFor(d, d.peaks[0]).find((x) => x.album.url.endsWith('/s'))?.date).toBeUndefined()
+    for (const a of d.peaks[0].albums!) d = removeAlbum(d, peakId, a.id)
+    expect(d.peaks[0].albums).toBeUndefined()
+  })
+
+  it('keeps valid albums when parsing stored data and drops bad ones', () => {
+    const raw = {
+      version: 1,
+      peaks: [{ id: 'p', name: 'Rysy', albums: [{ id: 'a', url: 'https://photos.app.goo.gl/x', title: 'Lato' }, { id: 'b', url: 'javascript:x' }, 5] }],
+      ascents: [],
+    }
+    expect(parseData(raw)?.peaks[0].albums).toEqual([{ id: 'a', url: 'https://photos.app.goo.gl/x', title: 'Lato' }])
   })
 })

@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useHistoryView } from './useHistoryView'
 import {
+  addAlbum,
   addAscent,
   addPeak,
+  albumsFor,
+  normalizeAlbumUrl,
+  removeAlbum,
   makeAscent,
   ascentsFor,
   countFor,
@@ -14,6 +18,7 @@ import {
   updatePeak,
   type AppData,
   type Peak,
+  type PhotoAlbum,
 } from './model'
 import { canShareBackup, downloadBackup, mergeData, parseBackup, shareBackup } from './backup'
 import { backedUp, backupStatus, loadBackupMeta, saveBackupMeta, snoozed, type BackupMeta, type BackupStatus } from './backupReminder'
@@ -182,6 +187,8 @@ export default function App() {
             onRemoveAscent={(id) => update((d) => removeAscent(d, id))}
             onSave={(name, elev) => update((d) => updatePeak(d, selected.id, name, elev))}
             onSetKgp={(id) => update((d) => setPeakKgp(d, selected.id, id))}
+            onAddAlbum={(url, title, ascentId) => update((d) => addAlbum(d, selected.id, url, title, ascentId))}
+            onRemoveAlbum={(id) => update((d) => removeAlbum(d, selected.id, id))}
             onDelete={() => {
               update((d) => removePeak(d, selected.id))
               back()
@@ -395,7 +402,8 @@ function BackupSection({
     if (!pending) return
     const { stats } = mergeData(data, pending.data)
     onImport((d) => mergeData(d, pending.data).data)
-    setStatus({ text: t.merged(count(stats.peaksAdded, t.peaks), count(stats.ascentsAdded, t.ascents)) })
+    const albums = stats.albumsAdded ? t.mergedAlbums(count(stats.albumsAdded, t.albums)) : ''
+    setStatus({ text: t.merged(count(stats.peaksAdded, t.peaks), count(stats.ascentsAdded, t.ascents)) + albums })
     setPending(null)
   }
 
@@ -585,6 +593,8 @@ function PeakDetail({
   onRemoveAscent,
   onSave,
   onSetKgp,
+  onAddAlbum,
+  onRemoveAlbum,
   onDelete,
 }: {
   peak: Peak
@@ -594,10 +604,13 @@ function PeakDetail({
   onRemoveAscent: (id: string) => void
   onSave: (name: string, elevation?: number) => void
   onSetKgp: (kgpId: string | undefined) => void
+  onAddAlbum: (url: string, title?: string, ascentId?: string) => void
+  onRemoveAlbum: (id: string) => void
   onDelete: () => void
 }) {
   const { t, word, count, fmtDate } = useI18n()
   const ascents = ascentsFor(data, peak.id)
+  const albums = albumsFor(data, peak)
   const kgp = kgpOn ? kgpFor(peak) : undefined
   const autoMatch = matchKgpByName(peak.name)
   const [editing, setEditing] = useState(false)
@@ -695,7 +708,24 @@ function PeakDetail({
         <ul className="history">
           {ascents.map((a) => (
             <li key={a.id}>
-              <span>{fmtDate(a.date)}</span>
+              <span className="history-date">
+                {fmtDate(a.date)}
+                {albums
+                  .filter((x) => x.album.ascentId === a.id)
+                  .map(({ album }) => (
+                    <a
+                      key={album.id}
+                      className="album-mini"
+                      href={album.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={album.title ?? t.photosFrom(fmtDate(a.date))}
+                      aria-label={album.title ?? t.photosFrom(fmtDate(a.date))}
+                    >
+                      <PixelIcon name="camera" />
+                    </a>
+                  ))}
+              </span>
               <button
                 className="link danger"
                 onClick={() => {
@@ -709,6 +739,13 @@ function PeakDetail({
         </ul>
       )}
 
+      <AlbumsSection
+        albums={albums}
+        ascents={ascents}
+        onAdd={onAddAlbum}
+        onRemove={onRemoveAlbum}
+      />
+
       <button
         className="link danger delete-peak"
         onClick={() => {
@@ -717,6 +754,146 @@ function PeakDetail({
       >
         {t.deletePeak}
       </button>
+    </section>
+  )
+}
+
+/** What to call an album that has no name: "Google Photos album" for Google links, else the site's name. */
+function albumLabel(album: PhotoAlbum, googlePhotos: string): string {
+  if (album.title) return album.title
+  try {
+    const host = new URL(album.url).hostname.replace(/^www\./, '')
+    return /(^|\.)photos\.(app\.goo\.gl|google\.com)$/.test(host) || host === 'goo.gl' ? googlePhotos : host
+  } catch {
+    return album.url
+  }
+}
+
+function AlbumsSection({
+  albums,
+  ascents,
+  onAdd,
+  onRemove,
+}: {
+  albums: { album: PhotoAlbum; date?: string }[]
+  ascents: { id: string; date: string }[]
+  onAdd: (url: string, title?: string, ascentId?: string) => void
+  onRemove: (id: string) => void
+}) {
+  const { t, fmtDate } = useI18n()
+  const [open, setOpen] = useState(false)
+  const [url, setUrl] = useState('')
+  const [title, setTitle] = useState('')
+  // Albums usually get made right after a hike, so the latest visit is the likely one.
+  const [visit, setVisit] = useState(ascents[0]?.id ?? '')
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = () => {
+    const href = normalizeAlbumUrl(url)
+    if (!href) return setError(t.albumInvalid)
+    if (albums.some((a) => a.album.url === href)) return setError(t.albumExists)
+    onAdd(href, title, visit || undefined)
+    setUrl('')
+    setTitle('')
+    setError(null)
+    setOpen(false)
+  }
+
+  return (
+    <section className="albums">
+      <h3>{t.photoAlbums}</h3>
+      {albums.length === 0 && !open && <p className="muted">{t.noAlbums}</p>}
+      {albums.length > 0 && (
+        <ul className="album-list">
+          {albums.map(({ album, date }) => {
+            const label = albumLabel(album, t.googlePhotosAlbum)
+            return (
+              <li key={album.id}>
+                <a className="album-link" href={album.url} target="_blank" rel="noopener noreferrer">
+                  <PixelIcon name="camera" />
+                  <span>
+                    <span className="album-name">{label}</span>
+                    {date && <span className="muted album-date">{fmtDate(date)}</span>}
+                  </span>
+                </a>
+                <button
+                  className="link danger"
+                  onClick={() => {
+                    if (confirm(t.removeAlbumConfirm(label))) onRemove(album.id)
+                  }}
+                >
+                  {t.remove}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {open ? (
+        <form
+          className="album-form"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            submit()
+          }}
+        >
+          <label>
+            {t.albumLink}
+            <input
+              type="url"
+              inputMode="url"
+              autoFocus
+              placeholder={t.albumLinkPlaceholder}
+              value={url}
+              onChange={(e) => {
+                setUrl(e.target.value)
+                setError(null)
+              }}
+            />
+          </label>
+          <label>
+            {t.albumTitle}
+            <input placeholder={t.albumTitlePlaceholder} value={title} onChange={(e) => setTitle(e.target.value)} />
+          </label>
+          {ascents.length > 0 && (
+            <label>
+              {t.albumVisit}
+              <select value={visit} onChange={(e) => setVisit(e.target.value)}>
+                <option value="">{t.albumNoVisit}</option>
+                {ascents.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {fmtDate(a.date)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {error && (
+            <p className="backup-status error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="album-form-actions">
+            <button type="submit" disabled={!url.trim()}>
+              {t.save}
+            </button>
+            <button type="button" className="link" onClick={() => setOpen(false)}>
+              {t.cancel}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <button
+          className="link"
+          onClick={() => {
+            setVisit(ascents[0]?.id ?? '')
+            setOpen(true)
+          }}
+        >
+          {t.addAlbum}
+        </button>
+      )}
     </section>
   )
 }

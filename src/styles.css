@@ -150,18 +150,18 @@ main { padding: 16px; }
 .empty { color: var(--muted); text-align: center; padding: 32px 0; }
 
 /* Shared pixel box: square corners, thick edge, hard offset shadow. */
-.peak, .kgp-card, .backup-confirm, .add-form input, .past input, .kgp-link select {
+.peak, .kgp-card, .backup-confirm, .add-form input, .past input, .kgp-link select, .album-form input, .album-form select {
   border: 3px solid var(--edge); border-radius: 0; background: var(--card);
 }
 .peak, .kgp-card, .backup-confirm { box-shadow: 4px 4px 0 var(--edge); }
 
 /* Chunky push buttons that sink when pressed. */
-.add-form button, .past button, .plus, .minus, .backup-confirm button:not(.link), .toast button, .nudge-go, .share-btn {
+.add-form button, .past button, .album-form button:not(.link), .plus, .minus, .backup-confirm button:not(.link), .toast button, .nudge-go, .share-btn {
   border: 3px solid var(--edge); border-radius: 0; font-weight: 700;
   box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.25), 3px 3px 0 var(--edge);
   transition: transform 60ms steps(1), box-shadow 60ms steps(1);
 }
-.add-form button:active, .past button:active, .plus:active, .minus:active,
+.add-form button:active, .past button:active, .album-form button:not(.link):active, .plus:active, .minus:active,
 .backup-confirm button:not(.link):active, .toast button:active, .nudge-go:active, .share-btn:active {
   transform: translate(3px, 3px);
   box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.25), 0 0 0 var(--edge);
@@ -210,6 +210,25 @@ button:disabled { opacity: 0.5; cursor: default; }
 .history { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--edge); }
 .history li { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 2px dashed var(--rule); }
 .delete-peak { margin-top: 28px; }
+
+/* Photo album links: only the link is stored, photos stay in Google Photos. */
+.history-date { display: inline-flex; align-items: center; gap: 10px; }
+.album-mini { color: var(--link); display: inline-flex; padding: 4px; margin: -4px 0; }
+.albums { margin-top: 8px; }
+.albums > .muted { margin: 0 0 8px; }
+.album-list { list-style: none; margin: 0 0 8px; padding: 0; border-top: 3px solid var(--edge); }
+.album-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 2px dashed var(--rule); }
+.album-link { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--link); text-decoration: none; }
+.album-link .px-icon { flex: none; font-size: 1.2rem; }
+.album-link > span { display: flex; flex-direction: column; min-width: 0; }
+.album-name { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.album-date { font-size: 0.85rem; }
+.album-form { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.album-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.92rem; color: var(--muted); }
+.album-form input, .album-form select { color: var(--ink); padding: 9px 10px; font: inherit; }
+.album-form .backup-status { margin: 0; }
+.album-form-actions { display: flex; align-items: center; gap: 16px; }
+.album-form button:not(.link) { padding: 10px 16px; background: var(--brand); color: #fff; }
 
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 3;
