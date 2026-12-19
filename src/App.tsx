@@ -9,12 +9,14 @@ import {
   lastLogged,
   removeAscent,
   removePeak,
+  setPeakKgp,
   updatePeak,
   type AppData,
   type Peak,
 } from './model'
 import { downloadBackup, mergeData, parseBackup } from './backup'
 import { useAppData } from './useAppData'
+import { KGP_NONE, KGP_PEAKS, kgpFor, kgpProgress, matchKgpByName, type KgpPeak } from './kgp'
 
 interface Toast {
   message: string
@@ -40,6 +42,7 @@ const todayInput = () => {
 export default function App() {
   const [data, update] = useAppData()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [showKgp, setShowKgp] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
 
@@ -51,8 +54,14 @@ export default function App() {
 
   const climb = (peak: Peak, date?: Date) => {
     const ascent = makeAscent(peak.id, date)
+    const kgp = kgpFor(peak)
+    const before = kgp ? kgpProgress(data) : undefined
+    const newKgp = kgp && !before?.items.find((i) => i.kgp.id === kgp.id)?.firstReached
     update((d) => addAscent(d, ascent))
-    showUndo({ message: `+1 on ${peak.name}`, undo: () => update((d) => removeAscent(d, ascent.id)) })
+    showUndo({
+      message: newKgp ? `👑 New KGP peak: ${kgp.name} (${before!.done + 1}/${before!.total})` : `+1 on ${peak.name}`,
+      undo: () => update((d) => removeAscent(d, ascent.id)),
+    })
   }
 
   const unclimb = (peak: Peak) => {
@@ -76,18 +85,33 @@ export default function App() {
 
   const selected = data.peaks.find((p) => p.id === selectedId) ?? null
   const totalAscents = data.ascents.length
+  const kgp = useMemo(() => kgpProgress(data), [data])
+  const kgpDone = useMemo(() => new Set(kgp.items.filter((i) => i.firstReached).map((i) => i.kgp.id)), [kgp])
+  const subview = selected || showKgp
+
+  const openPeak = (id: string) => {
+    setShowKgp(false)
+    setSelectedId(id)
+  }
 
   return (
     <div className="app">
       <header className="topbar">
-        {selected ? (
-          <button className="link" onClick={() => setSelectedId(null)} aria-label="Back to all peaks">
+        {subview ? (
+          <button
+            className="link"
+            onClick={() => {
+              setSelectedId(null)
+              setShowKgp(false)
+            }}
+            aria-label="Back to all peaks"
+          >
             ‹ Peaks
           </button>
         ) : (
           <h1>Peaks Counter</h1>
         )}
-        {!selected && (
+        {!subview && (
           <span className="muted">
             {plural(data.peaks.length, 'peak', 'peaks')} · {plural(totalAscents, 'ascent', 'ascents')}
           </span>
@@ -103,18 +127,30 @@ export default function App() {
             onClimb={(date) => climb(selected, date)}
             onRemoveAscent={(id) => update((d) => removeAscent(d, id))}
             onSave={(name, elev) => update((d) => updatePeak(d, selected.id, name, elev))}
+            onSetKgp={(id) => update((d) => setPeakKgp(d, selected.id, id))}
             onDelete={() => {
               update((d) => removePeak(d, selected.id))
               setSelectedId(null)
             }}
           />
+        ) : showKgp ? (
+          <KgpView
+            progress={kgp}
+            onOpen={openPeak}
+            onAdd={(k) => update((d) => addPeak(d, k.name, k.elevation))}
+          />
         ) : (
           <>
+            <KgpCard done={kgp.done} total={kgp.total} onOpen={() => setShowKgp(true)} />
             <AddPeakForm onAdd={(name, elev) => update((d) => addPeak(d, name, elev))} />
             <PeakList
               peaks={data.peaks}
               countOf={(id) => countFor(data, id)}
               lastOf={(id) => lastClimbed(data, id)}
+              kgpState={(p) => {
+                const k = kgpFor(p)
+                return k ? (kgpDone.has(k.id) ? 'done' : 'todo') : undefined
+              }}
               onClimb={(p) => climb(p)}
               onUnclimb={unclimb}
               onOpen={(p) => setSelectedId(p.id)}
@@ -261,6 +297,7 @@ function PeakList({
   peaks,
   countOf,
   lastOf,
+  kgpState,
   onClimb,
   onUnclimb,
   onOpen,
@@ -268,6 +305,7 @@ function PeakList({
   peaks: Peak[]
   countOf: (id: string) => number
   lastOf: (id: string) => string | undefined
+  kgpState: (p: Peak) => 'done' | 'todo' | undefined
   onClimb: (p: Peak) => void
   onUnclimb: (p: Peak) => void
   onOpen: (p: Peak) => void
@@ -282,10 +320,14 @@ function PeakList({
         {sorted.map((p) => {
           const n = countOf(p.id)
           const last = lastOf(p.id)
+          const kgp = kgpState(p)
           return (
             <li key={p.id} className="peak">
               <button className="peak-info" onClick={() => onOpen(p)} aria-label={`${p.name}: show ascent dates`}>
-                <span className="peak-name">{p.name}</span>
+                <span className="peak-name">
+                  {p.name}
+                  {kgp && <KgpBadge done={kgp === 'done'} />}
+                </span>
                 <span className="muted">
                   {[p.elevation !== undefined ? `${p.elevation} m` : null, last ? `last ${fmtDate(last)}` : null]
                     .filter(Boolean)
@@ -321,6 +363,7 @@ function PeakDetail({
   onClimb,
   onRemoveAscent,
   onSave,
+  onSetKgp,
   onDelete,
 }: {
   peak: Peak
@@ -328,9 +371,12 @@ function PeakDetail({
   onClimb: (date?: Date) => void
   onRemoveAscent: (id: string) => void
   onSave: (name: string, elevation?: number) => void
+  onSetKgp: (kgpId: string | undefined) => void
   onDelete: () => void
 }) {
   const ascents = ascentsFor(data, peak.id)
+  const kgp = kgpFor(peak)
+  const autoMatch = matchKgpByName(peak.name)
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(peak.name)
   const [elev, setElev] = useState(peak.elevation?.toString() ?? '')
@@ -363,7 +409,10 @@ function PeakDetail({
       ) : (
         <div className="detail-head">
           <div>
-            <h2>{peak.name}</h2>
+            <h2>
+              {peak.name}
+              {kgp && <KgpBadge done={ascents.length > 0} />}
+            </h2>
             {peak.elevation !== undefined && <div className="muted">{peak.elevation} m</div>}
           </div>
           <button className="link" onClick={() => setEditing(true)}>
@@ -397,6 +446,23 @@ function PeakDetail({
         <button type="submit">Add</button>
       </form>
 
+      <label className="kgp-link">
+        Korona Gór Polski
+        <select
+          value={peak.kgpId ?? ''}
+          onChange={(e) => onSetKgp(e.target.value || undefined)}
+          aria-label="Korona Gór Polski peak"
+        >
+          <option value="">{autoMatch ? `Auto: ${autoMatch.name}` : 'Auto: no match by name'}</option>
+          <option value={KGP_NONE}>Not a KGP peak</option>
+          {KGP_PEAKS.map((k) => (
+            <option key={k.id} value={k.id}>
+              {k.name} ({k.range})
+            </option>
+          ))}
+        </select>
+      </label>
+
       <h3>History</h3>
       {ascents.length === 0 ? (
         <p className="empty">No ascents yet.</p>
@@ -426,6 +492,115 @@ function PeakDetail({
       >
         Delete peak
       </button>
+    </section>
+  )
+}
+
+function KgpBadge({ done }: { done: boolean }) {
+  return done ? (
+    <span className="kgp-badge done" title="Korona Gór Polski: reached">
+      👑 KGP
+    </span>
+  ) : (
+    <span className="kgp-badge" title="Korona Gór Polski: not reached yet">
+      KGP
+    </span>
+  )
+}
+
+function KgpCard({ done, total, onOpen }: { done: number; total: number; onOpen: () => void }) {
+  return (
+    <button className="kgp-card" onClick={onOpen} aria-label={`Korona Gór Polski: ${done} of ${total} reached. Show list`}>
+      <span className="kgp-card-head">
+        <span>👑 Korona Gór Polski</span>
+        <strong>
+          {done}/{total} ›
+        </strong>
+      </span>
+      <Progress done={done} total={total} />
+    </button>
+  )
+}
+
+const Progress = ({ done, total }: { done: number; total: number }) => (
+  <span className="kgp-bar" aria-hidden="true">
+    <span style={{ width: `${(done / total) * 100}%` }} />
+  </span>
+)
+
+function KgpView({
+  progress,
+  onOpen,
+  onAdd,
+}: {
+  progress: ReturnType<typeof kgpProgress>
+  onOpen: (peakId: string) => void
+  onAdd: (k: KgpPeak) => void
+}) {
+  const remaining = progress.items.filter((i) => !i.firstReached)
+  const reached = progress.items
+    .filter((i) => i.firstReached)
+    .sort((a, b) => a.firstReached!.localeCompare(b.firstReached!))
+  return (
+    <section className="kgp">
+      <h2>👑 Korona Gór Polski</h2>
+      <div className="big-count">
+        <span>
+          {progress.done}/{progress.total}
+        </span>
+        <span className="muted">peaks reached</span>
+      </div>
+      <Progress done={progress.done} total={progress.total} />
+      {progress.done === progress.total && <p className="kgp-complete">🎉 Crown complete. Congratulations!</p>}
+
+      {remaining.length > 0 && (
+        <>
+          <h3>Remaining ({remaining.length})</h3>
+          <ul className="kgp-list">
+            {remaining.map(({ kgp, peaks }) => (
+              <li key={kgp.id}>
+                <span className="kgp-item">
+                  <span className="peak-name">{kgp.name}</span>
+                  <span className="muted">
+                    {kgp.elevation} m · {kgp.range}
+                  </span>
+                </span>
+                {peaks.length ? (
+                  <button className="link" onClick={() => onOpen(peaks[0].id)}>
+                    Open
+                  </button>
+                ) : (
+                  <button className="link" onClick={() => onAdd(kgp)} aria-label={`Add ${kgp.name} to my peaks`}>
+                    + Add to my peaks
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {reached.length > 0 && (
+        <>
+          <h3>Reached ({reached.length})</h3>
+          <ul className="kgp-list">
+            {reached.map(({ kgp, peaks, firstReached }) => (
+              <li key={kgp.id}>
+                <button className="kgp-item" onClick={() => onOpen(peaks[0].id)}>
+                  <span className="peak-name">👑 {kgp.name}</span>
+                  <span className="muted">
+                    {kgp.elevation} m · {kgp.range} · first {fmtDate(firstReached!)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="muted hint">
+        Your peaks count automatically when the name matches. To link a peak by hand, open it and pick its KGP
+        peak.
+      </p>
     </section>
   )
 }

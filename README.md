@@ -6,6 +6,7 @@ A small offline-capable web app (PWA) for tracking how many times you've reached
 - Tap **+1** to log an ascent. Each ascent is stored as a dated entry and the count is derived from them.
 - Mis-tapped? Hit **Undo** in the toast, or remove any entry from the peak's history.
 - Log earlier ascents with a date picker on the peak's page.
+- **Korona Gór Polski**: the 28 KGP peaks are built in. A progress card (e.g. 7/28) opens the full list of remaining and reached peaks, where you can add a missing one in a tap. Your peaks link automatically by name (case and Polish diacritics ignored, plus aliases like Diablak or Wysokie Skałki), or by hand from the peak's page. Reached KGP peaks get a 👑 KGP badge.
 - Works offline and can be installed to your home screen ("Add to Home Screen" / "Install app").
 
 ## Where data lives
