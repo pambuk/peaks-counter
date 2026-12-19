@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 // Which screen is showing. Each screen is a browser history entry, so the
 // phone's back button (and swipe-back) steps back through screens instead of
 // leaving the app.
-export type View = { kind: 'list' } | { kind: 'kgp' } | { kind: 'peak'; id: string }
+export type View = { kind: 'list' } | { kind: 'kgp' } | { kind: 'settings' } | { kind: 'peak'; id: string }
 
 type Entry = { view: View; depth: number; scroll?: number }
 

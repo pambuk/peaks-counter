@@ -16,7 +16,8 @@
 /*
  * Pixel-art mountain theme.
  * Hard 3px edges, square corners and offset "drop" shadows instead of soft blur.
- * Day palette by default, a night sky in dark mode.
+ * Day palette by default, a night sky with data-theme="dark" (set from Settings:
+ * Auto follows the system, Day and Night force one).
  */
 :root {
   --bg: #e6eedf;
@@ -60,41 +61,41 @@
   color: var(--ink);
   background: var(--bg);
   -webkit-tap-highlight-color: transparent;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #131a2e;
-    --card: #1e2642;
-    --ink: #eceffa;
-    --muted: #a1a9c6;
-    --edge: #05070f;
-    --rule: #2f3a5c;
-    --brand: #4f6db0;
-    --brand-dark: #05070f;
-    --accent: #3fae63;
-    --accent-dark: #05070f;
-    --danger: #f0766c;
-    --gold: #f0c04a;
-    --gold-dark: #05070f;
-    --gold-bg: #5a4510;
-    --gold-ink: #ffe08a;
-    --link: #9bb8ef;
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #131a2e;
+  --card: #1e2642;
+  --ink: #eceffa;
+  --muted: #a1a9c6;
+  --edge: #05070f;
+  --rule: #2f3a5c;
+  --brand: #4f6db0;
+  --brand-dark: #05070f;
+  --accent: #3fae63;
+  --accent-dark: #05070f;
+  --danger: #f0766c;
+  --gold: #f0c04a;
+  --gold-dark: #05070f;
+  --gold-bg: #5a4510;
+  --gold-ink: #ffe08a;
+  --link: #9bb8ef;
 
-    --sky-1: #0c1029;
-    --sky-2: #141a3d;
-    --sky-3: #1d2552;
-    --sky-4: #293269;
-    --px-far: #2e3a68;
-    --px-far-snow: #6d7cb0;
-    --px-near: #222a50;
-    --px-near-shade: #191f3f;
-    --px-near-snow: #c8d2f2;
-    --px-hills: #1b3a2c;
-    --px-trees: #0e2519;
-    --px-sun: #f3efcc;
-    --px-cloud: transparent;
-    --px-stars: #ffffff;
-  }
+  --sky-1: #0c1029;
+  --sky-2: #141a3d;
+  --sky-3: #1d2552;
+  --sky-4: #293269;
+  --px-far: #2e3a68;
+  --px-far-snow: #6d7cb0;
+  --px-near: #222a50;
+  --px-near-shade: #191f3f;
+  --px-near-snow: #c8d2f2;
+  --px-hills: #1b3a2c;
+  --px-trees: #0e2519;
+  --px-sun: #f3efcc;
+  --px-cloud: transparent;
+  --px-stars: #ffffff;
 }
 
 * { box-sizing: border-box; }
@@ -259,6 +260,54 @@ button:disabled { opacity: 0.5; cursor: default; }
 .kgp-list .link { white-space: nowrap; }
 .kgp-link { display: flex; flex-direction: column; gap: 4px; margin-top: 16px; font-size: 0.92rem; color: var(--muted); }
 .kgp-link select { color: var(--ink); padding: 9px 10px; }
+
+/* Settings button: a pixel cog in the top-right of the sky. */
+.settings-btn {
+  position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 8px); right: 8px;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  background: none; border: 0; color: #fff; font-size: 1.4rem;
+  filter: drop-shadow(2px 2px 0 var(--edge));
+}
+.settings-btn:active { transform: translate(2px, 2px); filter: none; }
+.topbar:has(.settings-btn) .topbar-row { padding-right: 44px; }
+
+.settings h2 { margin: 4px 0 12px; font-size: 1.5rem; }
+.settings fieldset { margin: 0 0 22px; padding: 0; border: 0; }
+.settings legend {
+  margin-bottom: 8px; padding: 0; font-family: var(--display-font); font-size: 0.7rem;
+  text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
+}
+.settings fieldset .muted { margin: 10px 0 0; }
+
+/* Segmented pixel buttons over native radios (keyboard and screen readers get real radios). */
+.choice { display: flex; border: 3px solid var(--edge); box-shadow: 4px 4px 0 var(--edge); background: var(--card); }
+.choice label {
+  flex: 1; position: relative; padding: 10px 8px; text-align: center; font-weight: 700; cursor: pointer;
+  border-left: 3px solid var(--edge);
+}
+.choice label:first-child { border-left: 0; }
+.choice label.on { background: var(--brand); color: #fff; box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.25); text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3); }
+.choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.choice label:has(input:focus-visible) { outline: 3px dashed var(--gold); outline-offset: -6px; }
+
+/* Pixel on/off switch. */
+.switch-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px;
+  border: 3px solid var(--edge); box-shadow: 4px 4px 0 var(--edge); background: var(--card); cursor: pointer;
+}
+.switch-row > span { display: flex; flex-direction: column; gap: 4px; }
+.switch-label { font-weight: 700; }
+.switch {
+  appearance: none; flex: none; position: relative; width: 56px; height: 30px; margin: 0; cursor: pointer;
+  border: 3px solid var(--edge); background: var(--rule);
+}
+.switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+  background: var(--card); box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.2), 0 0 0 2px var(--edge);
+  transition: left 80ms steps(2);
+}
+.switch:checked { background: var(--accent); }
+.switch:checked::after { left: 29px; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
