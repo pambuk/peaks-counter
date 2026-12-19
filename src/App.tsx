@@ -339,7 +339,9 @@ function PeakList({
                 </span>
                 <span className="muted">
                   {[p.elevation !== undefined ? `${p.elevation} m` : null, last ? `last ${fmtDate(last)}` : null]
-                    .filter(Boolean)
+                    .filter((part): part is string => Boolean(part))
+                    // Keep "1257 m" and "last Nov 27, 2026" whole; only break between them.
+                    .map((part) => part.replace(/ /g, '\u00a0'))
                     .join(' · ')}
                 </span>
               </button>
