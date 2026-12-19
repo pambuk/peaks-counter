@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource/pixelify-sans": "^5.3.1",
     "@fontsource/press-start-2p": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

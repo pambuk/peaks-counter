@@ -1,4 +1,17 @@
 /*
+ * Pixelify Sans draws small digits ambiguously (2 vs 8, 7 vs 1), so digits
+ * come from VT323, a pixel terminal font with very distinct numerals. The
+ * unicode-range limits this face to 0-9; letters still use Pixelify Sans.
+ */
+@font-face {
+  font-family: 'Pixel Digits';
+  src: url('../node_modules/@fontsource/vt323/files/vt323-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+0030-0039;
+  size-adjust: 125%;
+}
+
+/*
  * Pixel-art mountain theme.
  * Hard 3px edges, square corners and offset "drop" shadows instead of soft blur.
  * Day palette by default, a night sky in dark mode.
@@ -37,7 +50,7 @@
   --px-cloud: #ffffff;
   --px-stars: transparent;
 
-  --body-font: 'Pixelify Sans', ui-monospace, monospace;
+  --body-font: 'Pixel Digits', 'Pixelify Sans', ui-monospace, monospace;
   --display-font: 'Press Start 2P', 'Pixelify Sans', ui-monospace, monospace;
 
   font-family: var(--body-font);
