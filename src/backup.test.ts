@@ -76,3 +76,10 @@ describe('mergeData', () => {
     expect(data.ascents).toEqual(local.ascents)
   })
 })
+
+describe('share file', () => {
+  it('uses a .txt name, since Chrome will not share .json', async () => {
+    const { shareFileName } = await import('./backup')
+    expect(shareFileName(new Date(2026, 11, 19))).toBe('peaks-counter-2026-12-19.txt')
+  })
+})
