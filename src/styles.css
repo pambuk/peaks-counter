@@ -263,3 +263,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* Pixel confetti overlay (src/confetti.ts): a low-res canvas scaled up crisp. */
+.confetti {
+  position: fixed; top: 0; left: 0; z-index: 5;
+  pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges;
+}
