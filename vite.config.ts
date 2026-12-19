@@ -11,13 +11,18 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Precache the bundled pixel fonts too, so the look survives offline.
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,vietnamese}-*'],
+      },
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Peaks Counter',
         short_name: 'Peaks',
         description: 'Count how many times you have reached each mountain peak.',
-        theme_color: '#1f3a5f',
-        background_color: '#f4f6f8',
+        theme_color: '#4c86d1',
+        background_color: '#e6eedf',
         display: 'standalone',
         start_url: base,
         scope: base,

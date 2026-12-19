@@ -16,6 +16,7 @@ import {
 } from './model'
 import { downloadBackup, mergeData, parseBackup } from './backup'
 import { useAppData } from './useAppData'
+import { PixelIcon, PixelLandscape } from './PixelArt'
 import { KGP_NONE, KGP_PEAKS, kgpFor, kgpProgress, matchKgpByName, type KgpPeak } from './kgp'
 
 interface Toast {
@@ -89,6 +90,11 @@ export default function App() {
   const kgpDone = useMemo(() => new Set(kgp.items.filter((i) => i.firstReached).map((i) => i.kgp.id)), [kgp])
   const subview = selected || showKgp
 
+  // Each screen starts at the top; the header height also changes between them.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [selectedId, showKgp])
+
   const openPeak = (id: string) => {
     setShowKgp(false)
     setSelectedId(id)
@@ -96,26 +102,29 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
-        {subview ? (
-          <button
-            className="link"
-            onClick={() => {
-              setSelectedId(null)
-              setShowKgp(false)
-            }}
-            aria-label="Back to all peaks"
-          >
-            ‹ Peaks
-          </button>
-        ) : (
-          <h1>Peaks Counter</h1>
-        )}
-        {!subview && (
-          <span className="muted">
-            {plural(data.peaks.length, 'peak', 'peaks')} · {plural(totalAscents, 'ascent', 'ascents')}
-          </span>
-        )}
+      <header className={subview ? 'topbar compact' : 'topbar'}>
+        <PixelLandscape />
+        <div className="topbar-row">
+          {subview ? (
+            <button
+              className="link"
+              onClick={() => {
+                setSelectedId(null)
+                setShowKgp(false)
+              }}
+              aria-label="Back to all peaks"
+            >
+              ‹ Peaks
+            </button>
+          ) : (
+            <h1>Peaks Counter</h1>
+          )}
+          {!subview && (
+            <span className="muted">
+              {plural(data.peaks.length, 'peak', 'peaks')} · {plural(totalAscents, 'ascent', 'ascents')}
+            </span>
+          )}
+        </div>
       </header>
 
       <main>
@@ -427,7 +436,7 @@ function PeakDetail({
       </div>
 
       <button className="plus wide" onClick={() => onClimb()}>
-        +1 today
+        <PixelIcon name="flag" /> +1 today
       </button>
 
       <form
@@ -499,7 +508,7 @@ function PeakDetail({
 function KgpBadge({ done }: { done: boolean }) {
   return done ? (
     <span className="kgp-badge done" title="Korona Gór Polski: reached">
-      👑 KGP
+      <PixelIcon name="crown" /> KGP
     </span>
   ) : (
     <span className="kgp-badge" title="Korona Gór Polski: not reached yet">
@@ -512,7 +521,9 @@ function KgpCard({ done, total, onOpen }: { done: number; total: number; onOpen:
   return (
     <button className="kgp-card" onClick={onOpen} aria-label={`Korona Gór Polski: ${done} of ${total} reached. Show list`}>
       <span className="kgp-card-head">
-        <span>👑 Korona Gór Polski</span>
+        <span>
+          <PixelIcon name="crown" className="gold" /> Korona Gór Polski
+        </span>
         <strong>
           {done}/{total} ›
         </strong>
@@ -524,7 +535,9 @@ function KgpCard({ done, total, onOpen }: { done: number; total: number; onOpen:
 
 const Progress = ({ done, total }: { done: number; total: number }) => (
   <span className="kgp-bar" aria-hidden="true">
-    <span style={{ width: `${(done / total) * 100}%` }} />
+    {Array.from({ length: total }, (_, i) => (
+      <span key={i} className={i < done ? 'on' : undefined} />
+    ))}
   </span>
 )
 
@@ -543,7 +556,9 @@ function KgpView({
     .sort((a, b) => a.firstReached!.localeCompare(b.firstReached!))
   return (
     <section className="kgp">
-      <h2>👑 Korona Gór Polski</h2>
+      <h2>
+        <PixelIcon name="crown" className="gold" /> Korona Gór Polski
+      </h2>
       <div className="big-count">
         <span>
           {progress.done}/{progress.total}
@@ -551,7 +566,9 @@ function KgpView({
         <span className="muted">peaks reached</span>
       </div>
       <Progress done={progress.done} total={progress.total} />
-      {progress.done === progress.total && <p className="kgp-complete">🎉 Crown complete. Congratulations!</p>}
+      {progress.done === progress.total && <p className="kgp-complete">
+          <PixelIcon name="crown" /> Crown complete. Congratulations!
+        </p>}
 
       {remaining.length > 0 && (
         <>
@@ -587,7 +604,9 @@ function KgpView({
             {reached.map(({ kgp, peaks, firstReached }) => (
               <li key={kgp.id}>
                 <button className="kgp-item" onClick={() => onOpen(peaks[0].id)}>
-                  <span className="peak-name">👑 {kgp.name}</span>
+                  <span className="peak-name">
+                    <PixelIcon name="crown" className="gold" /> {kgp.name}
+                  </span>
                   <span className="muted">
                     {kgp.elevation} m · {kgp.range} · first {fmtDate(firstReached!)}
                   </span>
