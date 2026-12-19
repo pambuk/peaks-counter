@@ -57,7 +57,8 @@ export interface MergeStats {
 
 /**
  * Merges an imported backup into current data without losing anything on this device.
- * - Peaks match by id, then by name (case-insensitive); existing peaks keep their local name/elevation.
+ * - Peaks match by id, then by name (case-insensitive); existing peaks keep their local name/elevation
+ *   (missing elevation or KGP link is filled from the backup).
  * - Ascents are skipped if the same id exists, or if the matched peak already has an ascent with the exact
  *   same timestamp (so importing the same backup twice changes nothing).
  */
@@ -72,8 +73,12 @@ export function mergeData(current: AppData, incoming: AppData): { data: AppData;
     const match = byId.get(p.id) ?? byName.get(nameKey(p.name))
     if (match) {
       peakIdMap.set(p.id, match.id)
-      if (match.elevation === undefined && p.elevation !== undefined) {
-        const filled = { ...match, elevation: p.elevation }
+      const fillElev = match.elevation === undefined && p.elevation !== undefined
+      const fillKgp = match.kgpId === undefined && p.kgpId !== undefined
+      if (fillElev || fillKgp) {
+        const filled = { ...match }
+        if (fillElev) filled.elevation = p.elevation
+        if (fillKgp) filled.kgpId = p.kgpId
         peaks[peaks.indexOf(match)] = filled
         byId.set(filled.id, filled)
         byName.set(nameKey(filled.name), filled)

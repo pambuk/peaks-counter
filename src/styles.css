@@ -110,3 +110,31 @@ button:disabled { opacity: 0.5; }
 .backup-confirm button.danger { background: var(--danger); }
 .backup-status { margin: 12px 0 0; color: var(--accent); }
 .backup-status.error { color: var(--danger); }
+
+.kgp-badge {
+  display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; vertical-align: 2px;
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em;
+  border: 1px solid var(--line); color: var(--muted);
+}
+.kgp-badge.done { border-color: transparent; background: var(--gold-bg); color: var(--gold-ink); }
+:root { --gold-bg: #f6e3a1; --gold-ink: #6b4e00; --gold: #d4a017; }
+@media (prefers-color-scheme: dark) { :root { --gold-bg: #5a4510; --gold-ink: #ffe08a; --gold: #e0b33a; } }
+.kgp-card {
+  display: flex; flex-direction: column; gap: 8px; width: 100%; margin-bottom: 12px; padding: 12px 14px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; text-align: left; cursor: pointer;
+}
+.kgp-card-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; }
+.kgp-bar { display: block; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.kgp-bar span { display: block; height: 100%; background: var(--gold); border-radius: 999px; }
+.kgp h2 { margin: 4px 0 2px; }
+.kgp h3 { margin: 20px 0 8px; font-size: 1rem; }
+.kgp-complete { font-weight: 700; color: var(--gold-ink); }
+.kgp-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.kgp-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.kgp-item {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start;
+  background: none; border: 0; padding: 0; text-align: left; cursor: pointer;
+}
+.kgp-list .link { white-space: nowrap; }
+.kgp-link { display: flex; flex-direction: column; gap: 4px; margin-top: 16px; font-size: 0.9rem; color: var(--muted); }
+.kgp-link select { font: inherit; color: var(--ink); padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }

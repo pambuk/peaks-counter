@@ -8,6 +8,11 @@ export interface Peak {
   elevation?: number
   /** ISO timestamp. */
   createdAt: string
+  /**
+   * Korona Gór Polski link: a KGP peak id (see kgp.ts), or 'none' to opt out of
+   * name matching. Absent means "match by name". Optional, so old data stays valid.
+   */
+  kgpId?: string
 }
 
 export interface Ascent {
@@ -48,6 +53,20 @@ export function updatePeak(data: AppData, id: string, name: string, elevation?: 
       const next: Peak = { ...p, name: trimmed }
       if (elevation !== undefined && Number.isFinite(elevation)) next.elevation = Math.round(elevation)
       else delete next.elevation
+      return next
+    }),
+  }
+}
+
+/** Links a peak to a KGP peak id, 'none' to unlink, or undefined to go back to name matching. */
+export function setPeakKgp(data: AppData, id: string, kgpId: string | undefined): AppData {
+  return {
+    ...data,
+    peaks: data.peaks.map((p) => {
+      if (p.id !== id) return p
+      const next: Peak = { ...p }
+      if (kgpId) next.kgpId = kgpId
+      else delete next.kgpId
       return next
     }),
   }
@@ -110,6 +129,7 @@ export function parseData(raw: unknown): AppData | null {
     if (!p || typeof p.id !== 'string' || typeof p.name !== 'string') return null
     const peak: Peak = { id: p.id, name: p.name, createdAt: typeof p.createdAt === 'string' ? p.createdAt : new Date(0).toISOString() }
     if (typeof p.elevation === 'number' && Number.isFinite(p.elevation)) peak.elevation = p.elevation
+    if (typeof p.kgpId === 'string' && p.kgpId) peak.kgpId = p.kgpId
     peaks.push(peak)
   }
   const ids = new Set(peaks.map((p) => p.id))
