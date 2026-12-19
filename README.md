@@ -4,6 +4,8 @@ A tiny pixel-art web app for counting how many times you've stood on each mounta
 
 Add a peak, tap **+1** when you reach it, and watch the counter (and the confetti) go up. It runs in the browser, works offline, and installs to your phone's home screen like a native app. There are no accounts and no server: your climbs stay on your device.
 
+**Try it: [peaks-counter.pages.dev](https://peaks-counter.pages.dev/)**
+
 ![Peak list, peak details, Korona Gór Polski progress, and night theme](docs/screenshots.png)
 
 ## Features
