@@ -422,11 +422,6 @@ function BackupSection({
         </p>
       )}
       <div className="backup-actions">
-        {shareable && (
-          <button className="share-btn" onClick={() => void backupTo('share')} disabled={!data.peaks.length}>
-            {t.shareBackup}
-          </button>
-        )}
         <button className="link" onClick={() => void backupTo('file')} disabled={!data.peaks.length}>
           {t.saveFile}
         </button>
@@ -444,6 +439,13 @@ function BackupSection({
           }}
         />
       </div>
+      {shareable && (
+        <div className="share-row">
+          <button className="share-btn" onClick={() => void backupTo('share')} disabled={!data.peaks.length}>
+            {t.shareBackup}
+          </button>
+        </div>
+      )}
       {pending && (
         <div className="backup-confirm" role="dialog" aria-label={t.importDialog}>
           <p>

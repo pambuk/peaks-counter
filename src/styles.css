@@ -156,7 +156,8 @@ main { padding: 16px; }
 .peak, .kgp-card, .backup-confirm { box-shadow: 4px 4px 0 var(--edge); }
 
 /* Chunky push buttons that sink when pressed. */
-.add-form button, .past button, .plus, .minus, .backup-confirm button:not(.link), .toast button, .nudge-go, .share-btn {
+.add-form button, .past button, .plus, .minus, .backup-confirm button:not(.link), .toast button, .share-row { display: flex; justify-content: center; margin-top: 16px; }
+.nudge-go, .share-btn {
   border: 3px solid var(--edge); border-radius: 0; font-weight: 700;
   box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.25), 3px 3px 0 var(--edge);
   transition: transform 60ms steps(1), box-shadow 60ms steps(1);
