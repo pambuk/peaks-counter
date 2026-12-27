@@ -25,7 +25,7 @@ Everything is stored in your browser's `localStorage` on the device you use. Not
 
 That also means clearing the site's data, or losing the phone, erases your climbs. Export a backup now and then:
 
-- **Backup → Export to file** (at the bottom of the peak list) downloads `peaks-counter-YYYY-MM-DD.json` with all peaks and ascents.
+- **Settings → Backup → Save to file** downloads `peaks-counter-YYYY-MM-DD.json` with all peaks and ascents.
 - **Import from file** reads such a file and lets you choose:
   - **Merge** keeps what's on this device and adds what's new. Peaks are matched by id, then by name, and ascents already present are skipped, so importing the same file twice changes nothing. Handy for combining two devices.
   - **Replace all** makes this device match the file exactly (asks first).

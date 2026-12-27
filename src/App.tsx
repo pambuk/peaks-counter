@@ -197,7 +197,17 @@ export default function App() {
             }}
           />
         ) : showSettings ? (
-          <SettingsView settings={settings} onChange={updateSettings} />
+          <>
+            <SettingsView settings={settings} onChange={updateSettings} />
+            <BackupSection
+              data={data}
+              lastAt={backupMeta.lastAt}
+              persisted={persisted}
+              shareable={shareable}
+              onBackup={doBackup}
+              onImport={(fn) => update(fn)}
+            />
+          </>
         ) : showKgp ? (
           <KgpView
             progress={kgp}
@@ -227,14 +237,6 @@ export default function App() {
               onClimb={(p, from) => climb(p, undefined, from)}
               onUnclimb={unclimb}
               onOpen={(p) => openPeak(p.id)}
-            />
-            <BackupSection
-              data={data}
-              lastAt={backupMeta.lastAt}
-              persisted={persisted}
-              shareable={shareable}
-              onBackup={doBackup}
-              onImport={(fn) => update(fn)}
             />
           </>
         )}
