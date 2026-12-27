@@ -187,11 +187,20 @@ export async function shareBackup(data: AppData): Promise<'shared' | 'cancelled'
 
 /** Triggers a browser download of the backup file. */
 export function downloadBackup(data: AppData): void {
-  const blob = new Blob([toBackupJson(data)], { type: 'application/json' })
+  downloadText(toBackupJson(data), backupFileName(), 'application/json')
+}
+
+/** Downloads unreadable data exactly as it was found. A .txt, as it may not be valid JSON; import accepts it once repaired. */
+export function downloadDamaged(raw: string, found: Date = new Date()): void {
+  downloadText(raw, backupFileName(found).replace(/^peaks-counter-(.*)\.json$/, 'peaks-counter-damaged-$1.txt'), 'text/plain')
+}
+
+function downloadText(text: string, name: string, type: string): void {
+  const blob = new Blob([text], { type })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = backupFileName()
+  a.download = name
   document.body.appendChild(a)
   a.click()
   a.remove()
