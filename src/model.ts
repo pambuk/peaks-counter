@@ -186,6 +186,15 @@ export function lastClimbed(data: AppData, peakId: string): string | undefined {
   return best
 }
 
+/** Peaks with the most recently climbed first; never-climbed ones go last, by name. */
+export function sortByLastClimbed(data: AppData, lang?: string): Peak[] {
+  const last = new Map<string, string>()
+  for (const a of data.ascents) if (a.date > (last.get(a.peakId) ?? '')) last.set(a.peakId, a.date)
+  return [...data.peaks].sort(
+    (a, b) => (last.get(b.id) ?? '').localeCompare(last.get(a.id) ?? '') || a.name.localeCompare(b.name, lang),
+  )
+}
+
 /** Validates unknown input (e.g. parsed JSON) into AppData, or returns null. */
 export function parseData(raw: unknown): AppData | null {
   if (!raw || typeof raw !== 'object') return null

@@ -15,6 +15,7 @@ import {
   removeAscent,
   removePeak,
   setPeakKgp,
+  sortByLastClimbed,
   updatePeak,
   type AppData,
   type Peak,
@@ -143,6 +144,7 @@ export default function App() {
   const showKgp = view.kind === 'kgp' && settings.kgp
   const showSettings = view.kind === 'settings'
   const selected = data.peaks.find((p) => p.id === selectedId) ?? null
+  const sortedPeaks = useMemo(() => sortByLastClimbed(data, settings.lang), [data, settings.lang])
   const totalAscents = data.ascents.length
   const kgp = useMemo(() => kgpProgress(data), [data])
   const kgpDone = useMemo(() => new Set(kgp.items.filter((i) => i.firstReached).map((i) => i.kgp.id)), [kgp])
@@ -215,7 +217,7 @@ export default function App() {
             {settings.kgp && <KgpCard done={kgp.done} total={kgp.total} onOpen={() => go({ kind: 'kgp' })} />}
             <AddPeakForm onAdd={(name, elev) => update((d) => addPeak(d, name, elev))} />
             <PeakList
-              peaks={data.peaks}
+              peaks={sortedPeaks}
               countOf={(id) => countFor(data, id)}
               lastOf={(id) => lastClimbed(data, id)}
               kgpState={(p) => {
@@ -535,15 +537,14 @@ function PeakList({
   onUnclimb: (p: Peak) => void
   onOpen: (p: Peak) => void
 }) {
-  const { t, lang, count, fmtDate } = useI18n()
-  const sorted = useMemo(() => [...peaks].sort((a, b) => a.name.localeCompare(b.name, lang)), [peaks, lang])
-  if (!sorted.length) {
+  const { t, count, fmtDate } = useI18n()
+  if (!peaks.length) {
     return <p className="empty">{t.noPeaks}</p>
   }
   return (
     <>
       <ul className="peaks">
-        {sorted.map((p) => {
+        {peaks.map((p) => {
           const n = countOf(p.id)
           const last = lastOf(p.id)
           const kgp = kgpState(p)
