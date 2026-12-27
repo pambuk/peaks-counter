@@ -57,6 +57,8 @@ export interface MergeStats {
   peaksAdded: number
   ascentsAdded: number
   albumsAdded: number
+  /** Notes filled in on visits this device already had without one. */
+  notesAdded: number
 }
 
 /**
@@ -64,7 +66,8 @@ export interface MergeStats {
  * - Peaks match by id, then by name (case-insensitive); existing peaks keep their local name/elevation
  *   (missing elevation or KGP link is filled from the backup).
  * - Ascents are skipped if the same id exists, or if the matched peak already has an ascent with the exact
- *   same timestamp (so importing the same backup twice changes nothing).
+ *   same timestamp (so importing the same backup twice changes nothing). A skipped ascent's note is still
+ *   copied if the local visit has none; a local note is never overwritten.
  */
 export function mergeData(current: AppData, incoming: AppData): { data: AppData; stats: MergeStats } {
   const peaks: Peak[] = [...current.peaks]
@@ -103,18 +106,29 @@ export function mergeData(current: AppData, incoming: AppData): { data: AppData;
   const seen = new Map(ascents.map((a) => [`${a.peakId}|${a.date}`, a.id]))
   const ascentIdMap = new Map<string, string>() // incoming ascent id -> local ascent id
   let ascentsAdded = 0
+  let notesAdded = 0
+
+  const fillNote = (localId: string, note: string | undefined) => {
+    if (!note) return
+    const i = ascents.findIndex((x) => x.id === localId)
+    if (i < 0 || ascents[i].note) return
+    ascents[i] = { ...ascents[i], note }
+    notesAdded++
+  }
 
   for (const a of incoming.ascents) {
     const peakId = peakIdMap.get(a.peakId)
     if (!peakId) continue
     if (ascentIds.has(a.id)) {
       ascentIdMap.set(a.id, a.id)
+      fillNote(a.id, a.note)
       continue
     }
     const key = `${peakId}|${a.date}`
     const same = seen.get(key)
     if (same) {
       ascentIdMap.set(a.id, same)
+      fillNote(same, a.note)
       continue
     }
     ascents.push({ ...a, peakId })
@@ -148,7 +162,7 @@ export function mergeData(current: AppData, incoming: AppData): { data: AppData;
     if (albums.length !== (local.albums?.length ?? 0)) peaks[i] = { ...local, albums }
   }
 
-  return { data: { version: 1, peaks, ascents }, stats: { peaksAdded, ascentsAdded, albumsAdded } }
+  return { data: { version: 1, peaks, ascents }, stats: { peaksAdded, ascentsAdded, albumsAdded, notesAdded } }
 }
 
 // Chrome only shares a short list of file types and .json is not on it, so the shared copy is a .txt

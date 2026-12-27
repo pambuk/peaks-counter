@@ -85,6 +85,11 @@ const en = {
   noAscents: 'No ascents yet.',
   remove: 'Remove',
   removeAscentConfirm: (date: string) => `Remove the ascent on ${date}?`,
+  addNote: '+ Note',
+  addNoteLabel: (date: string) => `Add a note to the ascent on ${date}`,
+  editNoteLabel: (date: string) => `Edit the note on the ascent on ${date}`,
+  noteLabel: (date: string) => `Note for ${date}`,
+  notePlaceholder: 'Who you went with, the route, the weather…',
   deletePeak: 'Delete peak',
   deletePeakConfirm: (name: string, ascents: string) => `Delete ${name} and all ${ascents}?`,
 
@@ -104,6 +109,7 @@ const en = {
   photosFrom: (date: string) => `Photos from ${date}`,
   removeAlbumConfirm: (name: string) => `Remove the link to ${name}? The photos stay in your album.`,
   mergedAlbums: (albums: string) => ` Plus ${albums}.`,
+  mergedNotes: (n: number) => ` Notes filled in: ${n}.`,
 
   kgpReached: 'Korona Gór Polski: reached',
   kgpNotReached: 'Korona Gór Polski: not reached yet',
@@ -200,6 +206,11 @@ const pl: Strings = {
   noAscents: 'Brak wejść.',
   remove: 'Usuń',
   removeAscentConfirm: (date) => `Usunąć wejście z ${date}?`,
+  addNote: '+ Notatka',
+  addNoteLabel: (date) => `Dodaj notatkę do wejścia z ${date}`,
+  editNoteLabel: (date) => `Edytuj notatkę do wejścia z ${date}`,
+  noteLabel: (date) => `Notatka z ${date}`,
+  notePlaceholder: 'Z kim, którym szlakiem, jaka pogoda…',
   deletePeak: 'Usuń szczyt',
   deletePeakConfirm: (name, ascents) => `Usunąć ${name} razem z zapisanymi wejściami (${ascents})?`,
 
@@ -219,6 +230,7 @@ const pl: Strings = {
   photosFrom: (date) => `Zdjęcia z ${date}`,
   removeAlbumConfirm: (name) => `Usunąć link do: ${name}? Zdjęcia zostaną w albumie.`,
   mergedAlbums: (albums) => ` Do tego ${albums}.`,
+  mergedNotes: (n) => ` Uzupełnione notatki: ${n}.`,
 
   kgpReached: 'Korona Gór Polski: zdobyty',
   kgpNotReached: 'Korona Gór Polski: jeszcze nie zdobyty',

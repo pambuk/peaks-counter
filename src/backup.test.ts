@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { backupFileName, mergeData, parseBackup, toBackupJson } from './backup'
-import { type AppData, addAlbum, addAscent, addPeak, countFor, emptyData, makeAscent } from './model'
+import { type AppData, addAlbum, addAscent, addPeak, countFor, emptyData, makeAscent, setAscentNote } from './model'
 
 const sample = (): AppData => {
   let d = addPeak(emptyData(), 'Rysy', 2499)
@@ -45,13 +45,13 @@ describe('mergeData', () => {
   it('is a no-op when importing the same data twice', () => {
     const d = sample()
     const { data, stats } = mergeData(d, d)
-    expect(stats).toEqual({ peaksAdded: 0, ascentsAdded: 0, albumsAdded: 0 })
+    expect(stats).toEqual({ peaksAdded: 0, ascentsAdded: 0, albumsAdded: 0, notesAdded: 0 })
     expect(data.ascents).toHaveLength(3)
   })
 
   it('adds new peaks and ascents into an empty device', () => {
     const { data, stats } = mergeData(emptyData(), sample())
-    expect(stats).toEqual({ peaksAdded: 2, ascentsAdded: 3, albumsAdded: 0 })
+    expect(stats).toEqual({ peaksAdded: 2, ascentsAdded: 3, albumsAdded: 0, notesAdded: 0 })
     expect(data.peaks).toHaveLength(2)
   })
 
@@ -61,7 +61,7 @@ describe('mergeData', () => {
     local = addAscent(local, makeAscent(localRysy.id, new Date('2023-06-01T12:00:00Z')))
 
     const { data, stats } = mergeData(local, sample())
-    expect(stats).toEqual({ peaksAdded: 1, ascentsAdded: 3, albumsAdded: 0 })
+    expect(stats).toEqual({ peaksAdded: 1, ascentsAdded: 3, albumsAdded: 0, notesAdded: 0 })
     expect(data.peaks.map((p) => p.name).sort()).toEqual(['Giewont', 'rysy'])
     expect(countFor(data, localRysy.id)).toBe(3)
     // Local name is kept, missing elevation is filled in from the backup.
@@ -97,7 +97,7 @@ describe('album links in backups', () => {
     other = addAlbum(other, rysy, 'https://photos.app.goo.gl/b')
 
     let { data, stats } = mergeData(local, other)
-    expect(stats).toEqual({ peaksAdded: 0, ascentsAdded: 0, albumsAdded: 2 })
+    expect(stats).toEqual({ peaksAdded: 0, ascentsAdded: 0, albumsAdded: 2, notesAdded: 0 })
     const albums = data.peaks[0].albums!
     expect(albums.map((a) => a.url)).toEqual(['https://photos.app.goo.gl/a', 'https://photos.app.goo.gl/b'])
     const localVisit = local.ascents.find((a) => a.date === visit.date)!
@@ -114,8 +114,38 @@ describe('album links in backups', () => {
     let other = addPeak(emptyData(), 'Śnieżka')
     other = addAlbum(other, other.peaks[0].id, 'https://photos.app.goo.gl/c')
     const { data, stats } = mergeData(sample(), other)
-    expect(stats).toEqual({ peaksAdded: 1, ascentsAdded: 0, albumsAdded: 1 })
+    expect(stats).toEqual({ peaksAdded: 1, ascentsAdded: 0, albumsAdded: 1, notesAdded: 0 })
     expect(data.peaks[2].albums?.[0].url).toBe('https://photos.app.goo.gl/c')
+  })
+})
+
+describe('visit notes in backups', () => {
+  it('survive export and import', () => {
+    const base = sample()
+    const d = setAscentNote(base, base.ascents[0].id, 'Z Olą, przez Czarny Staw.\nMgła 🌫️')
+    expect(parseBackup(toBackupJson(d))).toEqual({ ok: true, data: d })
+  })
+
+  it('merge fills a missing note but never overwrites a local one', () => {
+    const base = sample()
+    const [first, second, third] = base.ascents
+    const local = setAscentNote(base, first.id, 'mine')
+    let other = setAscentNote(base, first.id, 'theirs')
+    other = setAscentNote(other, second.id, 'from backup')
+    // The same visit logged on another device under a different id.
+    other = setAscentNote(other, third.id, 'other id')
+    other = { ...other, ascents: other.ascents.map((a) => (a.id === third.id ? { ...a, id: 'x' } : a)) }
+
+    const { data, stats } = mergeData(local, other)
+    expect(stats).toEqual({ peaksAdded: 0, ascentsAdded: 0, albumsAdded: 0, notesAdded: 2 })
+    expect(data.ascents.map((a) => a.note)).toEqual(['mine', 'from backup', 'other id'])
+    expect(mergeData(data, other).stats.notesAdded).toBe(0)
+  })
+
+  it('merge keeps notes on newly added visits', () => {
+    const base = sample()
+    const { data } = mergeData(emptyData(), setAscentNote(base, base.ascents[0].id, 'hello'))
+    expect(data.ascents[0].note).toBe('hello')
   })
 })
 
