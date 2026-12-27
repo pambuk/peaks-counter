@@ -71,7 +71,7 @@ const en = {
   last: (date: string) => `last ${date}`,
   removeLastLabel: (name: string) => `Remove last logged ascent of ${name}`,
   addAscentLabel: (name: string) => `Add ascent of ${name}`,
-  listHint: 'Tap a peak to see all its ascent dates or log a past one.',
+  listHint: 'Tap a peak to see its ascent dates, log a past one, or take one back with −1.',
 
   edit: 'Edit',
   save: 'Save',
@@ -186,7 +186,7 @@ const pl: Strings = {
   last: (date) => `ostatnio ${date}`,
   removeLastLabel: (name) => `Usuń ostatnie wejście na ${name}`,
   addAscentLabel: (name) => `Dodaj wejście na ${name}`,
-  listHint: 'Dotknij szczytu, aby zobaczyć daty wejść lub dodać wcześniejsze.',
+  listHint: 'Dotknij szczytu, aby zobaczyć daty wejść, dodać wcześniejsze lub cofnąć ostatnie przez −1.',
 
   edit: 'Edytuj',
   save: 'Zapisz',

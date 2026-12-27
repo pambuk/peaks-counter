@@ -188,10 +188,10 @@ button:disabled { opacity: 0.5; cursor: default; }
   background: var(--accent); color: #fff; font-size: 1.05rem;
   min-width: 58px; min-height: 48px; text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3);
 }
-.minus { background: var(--card); color: var(--muted); min-width: 44px; min-height: 44px; }
-.minus:disabled { visibility: hidden; }
+.minus { background: var(--card); color: var(--muted); min-width: 58px; min-height: 48px; }
 .hint { text-align: center; margin: 16px 0 0; }
-.plus.wide { width: 100%; margin: 8px 0 18px; padding: 12px; font-size: 1.15rem; }
+.climb-row { display: flex; gap: 12px; margin: 8px 0 18px; }
+.plus.wide { flex: 1; padding: 12px; font-size: 1.15rem; }
 
 .link { background: none; border: 0; color: var(--link); padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
 .link.danger { color: var(--danger); }

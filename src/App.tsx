@@ -186,6 +186,7 @@ export default function App() {
             data={data}
             kgpOn={settings.kgp}
             onClimb={(date, from) => climb(selected, date, from)}
+            onUnclimb={() => unclimb(selected)}
             onRemoveAscent={(id) => update((d) => removeAscent(d, id))}
             onSave={(name, elev) => update((d) => updatePeak(d, selected.id, name, elev))}
             onSetKgp={(id) => update((d) => setPeakKgp(d, selected.id, id))}
@@ -235,7 +236,6 @@ export default function App() {
                 return k ? (kgpDone.has(k.id) ? 'done' : 'todo') : undefined
               }}
               onClimb={(p, from) => climb(p, undefined, from)}
-              onUnclimb={unclimb}
               onOpen={(p) => openPeak(p.id)}
             />
           </>
@@ -528,7 +528,6 @@ function PeakList({
   lastOf,
   kgpState,
   onClimb,
-  onUnclimb,
   onOpen,
 }: {
   peaks: Peak[]
@@ -536,7 +535,6 @@ function PeakList({
   lastOf: (id: string) => string | undefined
   kgpState: (p: Peak) => 'done' | 'todo' | undefined
   onClimb: (p: Peak, from: Element) => void
-  onUnclimb: (p: Peak) => void
   onOpen: (p: Peak) => void
 }) {
   const { t, count, fmtDate } = useI18n()
@@ -565,14 +563,6 @@ function PeakList({
                     .join(' · ')}
                 </span>
               </button>
-              <button
-                className="minus"
-                onClick={() => onUnclimb(p)}
-                disabled={n === 0}
-                aria-label={t.removeLastLabel(p.name)}
-              >
-                −1
-              </button>
               <span className="count" aria-label={count(n, t.ascents)}>
                 {n}
               </span>
@@ -593,6 +583,7 @@ function PeakDetail({
   data,
   kgpOn,
   onClimb,
+  onUnclimb,
   onRemoveAscent,
   onSave,
   onSetKgp,
@@ -604,6 +595,7 @@ function PeakDetail({
   data: Parameters<typeof ascentsFor>[0]
   kgpOn: boolean
   onClimb: (date?: Date, from?: Element) => void
+  onUnclimb: () => void
   onRemoveAscent: (id: string) => void
   onSave: (name: string, elevation?: number) => void
   onSetKgp: (kgpId: string | undefined) => void
@@ -665,9 +657,16 @@ function PeakDetail({
         <span className="muted">{word(ascents.length, t.ascents)}</span>
       </div>
 
-      <button className="plus wide" onClick={(e) => onClimb(undefined, e.currentTarget)}>
-        <PixelIcon name="flag" /> {t.plusToday}
-      </button>
+      <div className="climb-row">
+        {ascents.length > 0 && (
+          <button className="minus" onClick={onUnclimb} aria-label={t.removeLastLabel(peak.name)}>
+            −1
+          </button>
+        )}
+        <button className="plus wide" onClick={(e) => onClimb(undefined, e.currentTarget)}>
+          <PixelIcon name="flag" /> {t.plusToday}
+        </button>
+      </div>
 
       <form
         className="past"
