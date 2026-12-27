@@ -25,6 +25,7 @@ import { canShareBackup, downloadBackup, mergeData, parseBackup, shareBackup } f
 import { backedUp, backupStatus, loadBackupMeta, saveBackupMeta, snoozed, type BackupMeta, type BackupStatus } from './backupReminder'
 import { requestPersistentStorage } from './storage'
 import { useAppData } from './useAppData'
+import { DamagedCopies, RecoveryScreen } from './Recovery'
 import { PixelIcon, PixelLandscape } from './PixelArt'
 import { burstFrom } from './confetti'
 import { KGP_NONE, KGP_PEAKS, kgpFor, kgpProgress, matchKgpByName, type KgpPeak } from './kgp'
@@ -50,7 +51,7 @@ const todayInput = () => {
 }
 
 export default function App() {
-  const [data, update] = useAppData()
+  const { data, damage, update, recover } = useAppData()
   const [settings, updateSettings] = useSettings()
   const i18n = useMemo(() => makeI18n(settings.lang), [settings.lang])
   const { t, count, fmtDate } = i18n
@@ -152,6 +153,22 @@ export default function App() {
 
   const openPeak = (id: string) => go({ kind: 'peak', id })
 
+  if (damage) {
+    return (
+      <I18nContext.Provider value={i18n}>
+        <RecoveryScreen
+          damage={damage}
+          lastBackupAt={backupMeta.lastAt}
+          onRecover={(next, message) => {
+            recover(next)
+            home()
+            if (message) showMessage(message)
+          }}
+        />
+      </I18nContext.Provider>
+    )
+  }
+
   return (
     <I18nContext.Provider value={i18n}>
     <div className="app">
@@ -208,6 +225,7 @@ export default function App() {
               onBackup={doBackup}
               onImport={(fn) => update(fn)}
             />
+            <DamagedCopies />
           </>
         ) : showKgp ? (
           <KgpView

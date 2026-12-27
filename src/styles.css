@@ -266,6 +266,12 @@ button:disabled { opacity: 0.5; cursor: default; }
 .backup-status { margin: 12px 0 0; color: var(--accent); }
 .backup-status.error { color: var(--danger); }
 
+/* Shown when the saved data can't be read (src/Recovery.tsx). */
+.recovery .nudge-title { margin: 0 0 8px; line-height: 1.5; }
+.recovery h3 { margin: 24px 0 4px; font-size: 1.05rem; }
+.recovery h3 + .muted { margin: 0 0 10px; }
+.damaged-copies { margin-top: 20px; padding-top: 4px; border-top: 3px dashed var(--rule); }
+
 .kgp-badge {
   display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 0 6px; vertical-align: 2px;
   font-size: 0.75rem; font-weight: 700; letter-spacing: 0.03em;

@@ -30,6 +30,8 @@ That also means clearing the site's data, or losing the phone, erases your climb
   - **Merge** keeps what's on this device and adds what's new. Peaks are matched by id, then by name, and ascents already present are skipped, so importing the same file twice changes nothing. Handy for combining two devices.
   - **Replace all** makes this device match the file exactly (asks first).
 
+If the saved data ever gets damaged and can't be read, the app doesn't start over with an empty list. It sets the unreadable data aside, tells you, and offers to import a backup, download the damaged copy (it can often be repaired), or start fresh.
+
 ## Run it yourself
 
 You need Node.js 22 or newer.
@@ -50,6 +52,7 @@ Built with React, TypeScript, Vite and [vite-plugin-pwa](https://vite-pwa-org.ne
 | `src/App.tsx` | Screens: peak list, peak details, KGP list, settings |
 | `src/model.ts` | Data model (peaks, ascents) and pure update functions |
 | `src/storage.ts` | Saving to `localStorage` |
+| `src/Recovery.tsx` | The screen shown when saved data can't be read |
 | `src/backup.ts` | JSON export, import, merge |
 | `src/kgp.ts` | The 28 Korona Gór Polski peaks and name matching |
 | `src/i18n.ts` | All UI text in English and Polish |
