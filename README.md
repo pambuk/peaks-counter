@@ -13,7 +13,7 @@ Add a peak, tap **+1** when you reach it, and watch the counter (and the confett
 - **Count ascents.** Add peaks with a name and optional elevation, then tap **+1** on a summit day. Every ascent is a dated entry, so you also see when you last climbed each peak.
 - **Fix mistakes.** Hit **−1** on the list, **Undo** in the toast, or remove any single entry from a peak's history.
 - **Log past climbs.** Pick a date on the peak's page to add ascents from previous seasons.
-- **Timeline.** See every climb grouped by year, with totals and a star on each peak's first climb.
+- **Timeline.** See every climb grouped by year, with totals and a star on each peak's first climb. Visit notes show up here too.
 - **Notes on visits.** Add an optional note to any ascent in a peak's history: who you went with, the route, the weather.
 - **Korona Gór Polski.** The 28 peaks of the Crown of Polish Mountains are built in. A progress card (e.g. 5/28) opens the full list of reached and remaining peaks, where you can add a missing one in a tap. Your peaks link automatically by name (ignoring case and Polish diacritics, with aliases such as Diablak), or by hand. Don't need it? Switch it off in Settings.
 - **Pixel-art look** with a mountain landscape, day and night themes, and pixel confetti on every climb (a bigger gold burst for a new KGP peak). Confetti is skipped if your system asks for reduced motion.

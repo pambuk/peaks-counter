@@ -340,6 +340,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .timeline-peak { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .timeline-first { color: var(--gold-ink); font-size: 0.85rem; }
 .timeline-first .px-icon { color: var(--gold); filter: drop-shadow(1px 1px 0 var(--gold-dark)); }
+.timeline-note { margin-top: 4px; color: var(--muted); font-size: 0.92rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .timeline-elev { white-space: nowrap; }
 
 /* Settings button: a pixel cog in the top-right of the sky. */

@@ -45,6 +45,7 @@ export function TimelineView({ data, onOpen }: { data: AppData; onOpen: (peakId:
                         <PixelIcon name="star" /> {t.firstTime}
                       </span>
                     )}
+                    {ascent.note && <span className="timeline-note">{ascent.note}</span>}
                   </span>
                   {peak.elevation !== undefined && <span className="muted timeline-elev">{peak.elevation} m</span>}
                 </button>
