@@ -81,6 +81,10 @@ const en = {
 
   peakName: 'Peak name',
   addPeakPlaceholder: 'Add a peak, e.g. Rysy',
+  suggestions: 'Suggested peaks',
+  onYourList: 'on your list ›',
+  duplicatePeak: (name: string, ascents: string) => `${name} is already on your list (${ascents}).`,
+  addAnyway: 'Add anyway',
   elevationLabel: 'Elevation in metres (optional)',
   add: 'Add',
   noPeaks: 'No peaks yet. Add the first one above.',
@@ -153,7 +157,7 @@ const en = {
   themeDark: 'Night',
   themeAutoHelp: 'Auto follows your phone: day when it is light, night when it is dark.',
   kgpToggle: 'Korona Gór Polski',
-  kgpToggleHelp: 'Progress card, KGP badges and the list of the 28 peaks.',
+  kgpToggleHelp: 'Progress card, KGP badges, the list of the 28 peaks and suggestions when adding.',
 }
 
 export type Strings = typeof en
@@ -224,6 +228,10 @@ const pl: Strings = {
 
   peakName: 'Nazwa szczytu',
   addPeakPlaceholder: 'Szczyt, np. Rysy',
+  suggestions: 'Podpowiedzi szczytów',
+  onYourList: 'na liście ›',
+  duplicatePeak: (name, ascents) => `${name}: ten szczyt jest już na liście (${ascents}).`,
+  addAnyway: 'Dodaj mimo to',
   elevationLabel: 'Wysokość w metrach (opcjonalnie)',
   add: 'Dodaj',
   noPeaks: 'Nie ma jeszcze szczytów. Dodaj pierwszy powyżej.',
@@ -296,7 +304,7 @@ const pl: Strings = {
   themeDark: 'Noc',
   themeAutoHelp: 'Auto podąża za telefonem: dzień, gdy jest jasny motyw, noc, gdy ciemny.',
   kgpToggle: 'Korona Gór Polski',
-  kgpToggleHelp: 'Karta postępu, odznaki KGP i lista 28 szczytów.',
+  kgpToggleHelp: 'Karta postępu, odznaki KGP, lista 28 szczytów i podpowiedzi przy dodawaniu.',
 }
 
 export const STRINGS: Record<Lang, Strings> = { en, pl }

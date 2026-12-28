@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { KGP_PEAKS, KGP_TOTAL, kgpFor, kgpProgress, matchKgpByName, normalizeName } from './kgp'
+import { findDuplicate, KGP_NONE, KGP_PEAKS, KGP_TOTAL, kgpFor, kgpProgress, matchKgpByName, normalizeName, suggestKgp } from './kgp'
 import { addAscent, addPeak, emptyData, makeAscent, parseData, setPeakKgp } from './model'
 import { mergeData, parseBackup, toBackupJson } from './backup'
 
@@ -19,6 +19,56 @@ describe('KGP list', () => {
     expect(matchKgpByName('Wysoka (Wysokie Skałki)')?.id).toBe('wysoka')
     expect(matchKgpByName('Giewont')).toBeUndefined()
     expect(matchKgpByName('Śnieżnik')?.id).toBe('snieznik')
+  })
+})
+
+describe('suggestions while typing', () => {
+  const names = (typed: string) => suggestKgp(typed).map((k) => k.name)
+
+  it('offers peaks by the start of the name, without diacritics', () => {
+    expect(names('Ry')).toEqual(['Rysy'])
+    expect(names('snie')).toEqual(['Śnieżka', 'Śnieżnik'])
+    expect(names('diab')).toEqual(['Babia Góra'])
+  })
+
+  it('also matches later words, after names that begin with the text', () => {
+    expect(names('gora')).toEqual(['Babia Góra', 'Kłodzka Góra'])
+    expect(names('wielk')).toEqual(['Wielka Sowa', 'Szczeliniec Wielki'])
+  })
+
+  it('stays quiet for one letter or no match', () => {
+    expect(names('')).toEqual([])
+    expect(names('r')).toEqual([])
+    expect(names('Giewont')).toEqual([])
+  })
+})
+
+describe('findDuplicate', () => {
+  const peaksOf = (...list: string[]) => list.reduce((d, n) => addPeak(d, n), emptyData()).peaks
+
+  it('finds the same name ignoring case and diacritics, but not a partial one', () => {
+    const peaks = peaksOf('Śnieżka', 'Giewont')
+    expect(findDuplicate(peaks, ' sniezka ')?.name).toBe('Śnieżka')
+    expect(findDuplicate(peaks, 'GIEWONT')?.name).toBe('Giewont')
+    expect(findDuplicate(peaks, 'Giew')).toBeUndefined()
+    expect(findDuplicate(peaks, '  ')).toBeUndefined()
+  })
+
+  it('finds the same KGP peak under another name or a manual link', () => {
+    expect(findDuplicate(peaksOf('Babia Góra'), 'Diablak')?.name).toBe('Babia Góra')
+    const d = addPeak(emptyData(), 'Dach Polski')
+    expect(findDuplicate(setPeakKgp(d, d.peaks[0].id, 'rysy').peaks, 'Rysy')?.name).toBe('Dach Polski')
+  })
+
+  it('still warns about the same name when the peak opted out of KGP', () => {
+    const d = addPeak(emptyData(), 'Wysoka')
+    expect(findDuplicate(setPeakKgp(d, d.peaks[0].id, KGP_NONE).peaks, 'Wysoka')?.name).toBe('Wysoka')
+  })
+
+  it('does not mix up names written in other scripts', () => {
+    const peaks = peaksOf('Говерла')
+    expect(findDuplicate(peaks, 'говерла')?.name).toBe('Говерла')
+    expect(findDuplicate(peaks, 'Петрос')).toBeUndefined()
   })
 })
 
