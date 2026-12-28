@@ -11,6 +11,7 @@ Add a peak, tap **+1** when you reach it, and watch the counter (and the confett
 ## Features
 
 - **Count ascents.** Add peaks with a name and optional elevation, then tap **+1** on a summit day. Every ascent is a dated entry, so you also see when you last climbed each peak.
+- **Smarter adding.** Start typing and the app suggests matching Korona Gór Polski peaks with their height. If a peak is already on your list, it says so and offers to open it, so climbs don't get split between two entries.
 - **Fix mistakes.** Hit **−1** on the list, **Undo** in the toast, or remove any single entry from a peak's history.
 - **Log past climbs.** Pick a date on the peak's page to add ascents from previous seasons.
 - **Notes on visits.** Add an optional note to any ascent in a peak's history: who you went with, the route, the weather.

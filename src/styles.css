@@ -156,12 +156,12 @@ main { padding: 16px; }
 .peak, .kgp-card, .backup-confirm { box-shadow: 4px 4px 0 var(--edge); }
 
 /* Chunky push buttons that sink when pressed. */
-.add-form button, .past button, .album-form button:not(.link), .plus, .minus, .backup-confirm button:not(.link), .toast button, .nudge-go, .share-btn {
+.add-form button, .duplicate-open, .past button, .album-form button:not(.link), .plus, .minus, .backup-confirm button:not(.link), .toast button, .nudge-go, .share-btn {
   border: 3px solid var(--edge); border-radius: 0; font-weight: 700;
   box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.25), 3px 3px 0 var(--edge);
   transition: transform 60ms steps(1), box-shadow 60ms steps(1);
 }
-.add-form button:active, .past button:active, .album-form button:not(.link):active, .plus:active, .minus:active,
+.add-form button:active, .duplicate-open:active, .past button:active, .album-form button:not(.link):active, .plus:active, .minus:active,
 .backup-confirm button:not(.link):active, .toast button:active, .nudge-go:active, .share-btn:active {
   transform: translate(3px, 3px);
   box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.25), 0 0 0 var(--edge);
@@ -172,6 +172,29 @@ button:disabled { opacity: 0.5; cursor: default; }
 .add-form input { flex: 1; min-width: 0; padding: 10px 12px; }
 .add-form input.elev { flex: 0 0 76px; }
 .add-form button, .past button { padding: 10px 16px; background: var(--brand); color: #fff; }
+
+/* Under the add form: matching KGP peaks, and a warning when the peak is already on the list. */
+.add-peak { margin-bottom: 16px; }
+.add-peak .add-form { margin-bottom: 0; }
+.suggestions {
+  list-style: none; margin: 10px 0 0; padding: 0;
+  border: 3px solid var(--edge); background: var(--card); box-shadow: 4px 4px 0 var(--edge);
+}
+.suggestions li + li { border-top: 2px dashed var(--rule); }
+.suggestions button {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  width: 100%; min-height: 44px; padding: 8px 12px; background: none; border: 0; text-align: left;
+}
+.suggestions .muted { white-space: nowrap; }
+.suggestion-name { font-weight: 700; }
+.duplicate {
+  margin-top: 10px; padding: 10px 12px;
+  border: 3px solid var(--edge); background: var(--gold-bg); color: var(--gold-ink); box-shadow: 4px 4px 0 var(--edge);
+}
+.duplicate p { margin: 0; overflow-wrap: anywhere; }
+.duplicate-actions { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
+.duplicate-open { padding: 8px 14px; background: var(--brand); color: #fff; }
+.duplicate .link { color: var(--gold-ink); }
 
 .peaks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .peak { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 0; }
