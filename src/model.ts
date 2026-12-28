@@ -31,6 +31,8 @@ export interface Ascent {
   peakId: string
   /** ISO timestamp of when the peak was reached. */
   date: string
+  /** Optional free text: who you went with, the route, the weather. */
+  note?: string
 }
 
 export interface AppData {
@@ -162,6 +164,21 @@ export function removeAscent(data: AppData, ascentId: string): AppData {
   return { ...data, ascents: data.ascents.filter((a) => a.id !== ascentId) }
 }
 
+/** Sets a visit's note; blank text removes it. */
+export function setAscentNote(data: AppData, ascentId: string, note: string): AppData {
+  const text = note.trim()
+  return {
+    ...data,
+    ascents: data.ascents.map((a) => {
+      if (a.id !== ascentId) return a
+      const next: Ascent = { ...a }
+      if (text) next.note = text
+      else delete next.note
+      return next
+    }),
+  }
+}
+
 export function countFor(data: AppData, peakId: string): number {
   let n = 0
   for (const a of data.ascents) if (a.peakId === peakId) n++
@@ -214,7 +231,10 @@ export function parseData(raw: unknown): AppData | null {
   const ascents: Ascent[] = []
   for (const a of r.ascents as Record<string, unknown>[]) {
     if (!a || typeof a.id !== 'string' || typeof a.peakId !== 'string' || typeof a.date !== 'string') return null
-    if (ids.has(a.peakId)) ascents.push({ id: a.id, peakId: a.peakId, date: a.date })
+    if (!ids.has(a.peakId)) continue
+    const ascent: Ascent = { id: a.id, peakId: a.peakId, date: a.date }
+    if (typeof a.note === 'string' && a.note.trim()) ascent.note = a.note.trim()
+    ascents.push(ascent)
   }
   return { version: 1, peaks, ascents }
 }
