@@ -14,9 +14,11 @@ import {
   lastLogged,
   removeAscent,
   removePeak,
+  setAscentNote,
   setPeakKgp,
   updatePeak,
   type AppData,
+  type Ascent,
   type Peak,
   type PhotoAlbum,
 } from './model'
@@ -24,6 +26,7 @@ import { canShareBackup, downloadBackup, mergeData, parseBackup, shareBackup } f
 import { backedUp, backupStatus, loadBackupMeta, saveBackupMeta, snoozed, type BackupMeta, type BackupStatus } from './backupReminder'
 import { requestPersistentStorage } from './storage'
 import { useAppData } from './useAppData'
+import { DamagedCopies, RecoveryScreen } from './Recovery'
 import { PixelIcon, PixelLandscape } from './PixelArt'
 import { burstFrom } from './confetti'
 import { findDuplicate, KGP_NONE, KGP_PEAKS, kgpFor, kgpProgress, matchKgpByName, suggestKgp, type KgpPeak } from './kgp'
@@ -49,7 +52,7 @@ const todayInput = () => {
 }
 
 export default function App() {
-  const [data, update] = useAppData()
+  const { data, damage, update, recover } = useAppData()
   const [settings, updateSettings] = useSettings()
   const i18n = useMemo(() => makeI18n(settings.lang), [settings.lang])
   const { t, count, fmtDate } = i18n
@@ -150,6 +153,22 @@ export default function App() {
 
   const openPeak = (id: string) => go({ kind: 'peak', id })
 
+  if (damage) {
+    return (
+      <I18nContext.Provider value={i18n}>
+        <RecoveryScreen
+          damage={damage}
+          lastBackupAt={backupMeta.lastAt}
+          onRecover={(next, message) => {
+            recover(next)
+            home()
+            if (message) showMessage(message)
+          }}
+        />
+      </I18nContext.Provider>
+    )
+  }
+
   return (
     <I18nContext.Provider value={i18n}>
     <div className="app">
@@ -185,6 +204,7 @@ export default function App() {
             kgpOn={settings.kgp}
             onClimb={(date, from) => climb(selected, date, from)}
             onRemoveAscent={(id) => update((d) => removeAscent(d, id))}
+            onSetNote={(id, note) => update((d) => setAscentNote(d, id, note))}
             onSave={(name, elev) => update((d) => updatePeak(d, selected.id, name, elev))}
             onSetKgp={(id) => update((d) => setPeakKgp(d, selected.id, id))}
             onAddAlbum={(url, title, ascentId) => update((d) => addAlbum(d, selected.id, url, title, ascentId))}
@@ -240,6 +260,7 @@ export default function App() {
               onBackup={doBackup}
               onImport={(fn) => update(fn)}
             />
+            <DamagedCopies />
           </>
         )}
       </main>
@@ -409,7 +430,8 @@ function BackupSection({
     const { stats } = mergeData(data, pending.data)
     onImport((d) => mergeData(d, pending.data).data)
     const albums = stats.albumsAdded ? t.mergedAlbums(count(stats.albumsAdded, t.albums)) : ''
-    setStatus({ text: t.merged(count(stats.peaksAdded, t.peaks), count(stats.ascentsAdded, t.ascents)) + albums })
+    const notes = stats.notesAdded ? t.mergedNotes(stats.notesAdded) : ''
+    setStatus({ text: t.merged(count(stats.peaksAdded, t.peaks), count(stats.ascentsAdded, t.ascents)) + albums + notes })
     setPending(null)
   }
 
@@ -674,6 +696,7 @@ function PeakDetail({
   kgpOn,
   onClimb,
   onRemoveAscent,
+  onSetNote,
   onSave,
   onSetKgp,
   onAddAlbum,
@@ -685,6 +708,7 @@ function PeakDetail({
   kgpOn: boolean
   onClimb: (date?: Date, from?: Element) => void
   onRemoveAscent: (id: string) => void
+  onSetNote: (ascentId: string, note: string) => void
   onSave: (name: string, elevation?: number) => void
   onSetKgp: (kgpId: string | undefined) => void
   onAddAlbum: (url: string, title?: string, ascentId?: string) => void
@@ -790,34 +814,13 @@ function PeakDetail({
       ) : (
         <ul className="history">
           {ascents.map((a) => (
-            <li key={a.id}>
-              <span className="history-date">
-                {fmtDate(a.date)}
-                {albums
-                  .filter((x) => x.album.ascentId === a.id)
-                  .map(({ album }) => (
-                    <a
-                      key={album.id}
-                      className="album-mini"
-                      href={album.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={album.title ?? t.photosFrom(fmtDate(a.date))}
-                      aria-label={album.title ?? t.photosFrom(fmtDate(a.date))}
-                    >
-                      <PixelIcon name="camera" />
-                    </a>
-                  ))}
-              </span>
-              <button
-                className="link danger"
-                onClick={() => {
-                  if (confirm(t.removeAscentConfirm(fmtDate(a.date)))) onRemoveAscent(a.id)
-                }}
-              >
-                {t.remove}
-              </button>
-            </li>
+            <HistoryItem
+              key={a.id}
+              ascent={a}
+              albums={albums.filter((x) => x.album.ascentId === a.id).map((x) => x.album)}
+              onRemove={() => onRemoveAscent(a.id)}
+              onSetNote={(note) => onSetNote(a.id, note)}
+            />
           ))}
         </ul>
       )}
@@ -838,6 +841,92 @@ function PeakDetail({
         {t.deletePeak}
       </button>
     </section>
+  )
+}
+
+/** One visit in a peak's history: date, linked albums, and an optional note edited in place. */
+function HistoryItem({
+  ascent,
+  albums,
+  onRemove,
+  onSetNote,
+}: {
+  ascent: Ascent
+  albums: PhotoAlbum[]
+  onRemove: () => void
+  onSetNote: (note: string) => void
+}) {
+  const { t, fmtDate } = useI18n()
+  const [draft, setDraft] = useState<string | null>(null)
+  const date = fmtDate(ascent.date)
+
+  return (
+    <li>
+      <div className="history-row">
+        <span className="history-date">
+          {date}
+          {albums.map((album) => (
+            <a
+              key={album.id}
+              className="album-mini"
+              href={album.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={album.title ?? t.photosFrom(date)}
+              aria-label={album.title ?? t.photosFrom(date)}
+            >
+              <PixelIcon name="camera" />
+            </a>
+          ))}
+        </span>
+        <span className="history-actions">
+          {draft === null && (
+            <button
+              className="link"
+              onClick={() => setDraft(ascent.note ?? '')}
+              aria-label={ascent.note ? t.editNoteLabel(date) : t.addNoteLabel(date)}
+            >
+              {ascent.note ? t.edit : t.addNote}
+            </button>
+          )}
+          <button
+            className="link danger"
+            onClick={() => {
+              if (confirm(t.removeAscentConfirm(date))) onRemove()
+            }}
+          >
+            {t.remove}
+          </button>
+        </span>
+      </div>
+      {draft !== null ? (
+        <form
+          className="note-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            onSetNote(draft)
+            setDraft(null)
+          }}
+        >
+          <textarea
+            autoFocus
+            rows={3}
+            aria-label={t.noteLabel(date)}
+            placeholder={t.notePlaceholder}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <div className="note-form-actions">
+            <button type="submit">{t.save}</button>
+            <button type="button" className="link" onClick={() => setDraft(null)}>
+              {t.cancel}
+            </button>
+          </div>
+        </form>
+      ) : (
+        ascent.note && <p className="history-note">{ascent.note}</p>
+      )}
+    </li>
   )
 }
 

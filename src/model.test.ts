@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addAlbum, albumsFor, normalizeAlbumUrl, removeAlbum, addAscent, makeAscent, addPeak, ascentsFor, countFor, emptyData, lastClimbed, lastLogged, parseData, removeAscent, removePeak, updatePeak } from './model'
+import { addAlbum, albumsFor, normalizeAlbumUrl, removeAlbum, addAscent, makeAscent, addPeak, ascentsFor, countFor, emptyData, lastClimbed, lastLogged, parseData, removeAscent, removePeak, updatePeak, setAscentNote } from './model'
 
 describe('model', () => {
   it('adds peaks, trimming names and ignoring blanks', () => {
@@ -110,5 +110,26 @@ describe('model', () => {
       ascents: [],
     }
     expect(parseData(raw)?.peaks[0].albums).toEqual([{ id: 'a', url: 'https://photos.app.goo.gl/x', title: 'Lato' }])
+  })
+
+  it('sets, trims and clears a visit note', () => {
+    let d = addPeak(emptyData(), 'Tarnica')
+    const visit = makeAscent(d.peaks[0].id)
+    d = addAscent(d, visit)
+    d = setAscentNote(d, visit.id, '  With Ola,\nstrong wind ')
+    expect(d.ascents[0].note).toBe('With Ola,\nstrong wind')
+    expect(parseData(JSON.parse(JSON.stringify(d)))).toEqual(d)
+    d = setAscentNote(d, visit.id, '  ')
+    expect(d.ascents).toEqual([visit])
+  })
+
+  it('reads data saved before notes existed, and ignores a malformed note', () => {
+    const old = {
+      version: 1,
+      peaks: [{ id: 'p', name: 'Rysy', createdAt: '2025-01-01T00:00:00.000Z' }],
+      ascents: [{ id: 'a', peakId: 'p', date: '2025-01-01T12:00:00.000Z' }],
+    }
+    expect(parseData(old)).toEqual(old)
+    expect(parseData({ ...old, ascents: [{ ...old.ascents[0], note: 42 }] })).toEqual(old)
   })
 })
