@@ -30,7 +30,7 @@ import { useAppData } from './useAppData'
 import { DamagedCopies, RecoveryScreen } from './Recovery'
 import { PixelIcon, PixelLandscape } from './PixelArt'
 import { burstFrom } from './confetti'
-import { KGP_NONE, KGP_PEAKS, kgpFor, kgpProgress, matchKgpByName, type KgpPeak } from './kgp'
+import { findDuplicate, KGP_NONE, KGP_PEAKS, kgpFor, kgpProgress, matchKgpByName, suggestKgp, type KgpPeak } from './kgp'
 import { I18nContext, makeI18n, useI18n } from './i18n'
 import { useSettings, type Lang, type Settings, type Theme } from './settings'
 
@@ -247,7 +247,13 @@ export default function App() {
               />
             )}
             {settings.kgp && <KgpCard done={kgp.done} total={kgp.total} onOpen={() => go({ kind: 'kgp' })} />}
-            <AddPeakForm onAdd={(name, elev) => update((d) => addPeak(d, name, elev))} />
+            <AddPeakForm
+              peaks={data.peaks}
+              kgpOn={settings.kgp}
+              countOf={(id) => countFor(data, id)}
+              onAdd={(name, elev) => update((d) => addPeak(d, name, elev))}
+              onOpen={openPeak}
+            />
             <PeakList
               peaks={sortedPeaks}
               countOf={(id) => countFor(data, id)}
@@ -508,39 +514,116 @@ function BackupSection({
   )
 }
 
-function AddPeakForm({ onAdd }: { onAdd: (name: string, elevation?: number) => void }) {
+function AddPeakForm({
+  peaks,
+  kgpOn,
+  countOf,
+  onAdd,
+  onOpen,
+}: {
+  peaks: Peak[]
+  kgpOn: boolean
+  countOf: (id: string) => number
+  onAdd: (name: string, elevation?: number) => void
+  onOpen: (id: string) => void
+}) {
   const [name, setName] = useState('')
   const [elev, setElev] = useState('')
-  const { t } = useI18n()
+  // The suggestion that filled the form, until the name is changed to something else.
+  const [picked, setPicked] = useState<KgpPeak | null>(null)
+  const elevInput = useRef<HTMLInputElement>(null)
+  const { t, count } = useI18n()
+
+  const duplicate = findDuplicate(peaks, name)
+  const suggestions = (kgpOn && !picked ? suggestKgp(name) : [])
+    .map((kgp) => ({ kgp, existing: findDuplicate(peaks, kgp.name) }))
+    // The duplicate warning already offers this one.
+    .filter(({ existing }) => !existing || existing.id !== duplicate?.id)
+
+  const changeName = (next: string) => {
+    setName(next)
+    if (picked && matchKgpByName(next)?.id !== picked.id) {
+      // Now a different peak, so don't leave the suggested height behind.
+      if (elev === String(picked.elevation)) setElev('')
+      setPicked(null)
+    }
+  }
+
+  const pick = (kgp: KgpPeak) => {
+    setName(kgp.name)
+    setElev(String(kgp.elevation))
+    setPicked(kgp)
+    // The tapped row disappears; keep keyboard focus in the form.
+    elevInput.current?.focus()
+  }
+
+  const add = () => {
+    if (!name.trim()) return
+    onAdd(name, parseElevation(elev))
+    setName('')
+    setElev('')
+    setPicked(null)
+  }
+
   return (
-    <form
-      className="add-form"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (!name.trim()) return
-        onAdd(name, parseElevation(elev))
-        setName('')
-        setElev('')
-      }}
-    >
-      <input
-        aria-label={t.peakName}
-        placeholder={t.addPeakPlaceholder}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
-      <input
-        aria-label={t.elevationLabel}
-        placeholder="m"
-        inputMode="numeric"
-        className="elev"
-        value={elev}
-        onChange={(e) => setElev(e.target.value)}
-      />
-      <button type="submit" disabled={!name.trim()}>
-        {t.add}
-      </button>
-    </form>
+    <div className="add-peak">
+      <form
+        className="add-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!duplicate) add()
+        }}
+      >
+        <input
+          aria-label={t.peakName}
+          placeholder={t.addPeakPlaceholder}
+          autoComplete="off"
+          value={name}
+          onChange={(e) => changeName(e.target.value)}
+        />
+        <input
+          ref={elevInput}
+          aria-label={t.elevationLabel}
+          placeholder="m"
+          inputMode="numeric"
+          className="elev"
+          value={elev}
+          onChange={(e) => setElev(e.target.value)}
+        />
+        <button type="submit" disabled={!name.trim() || Boolean(duplicate)}>
+          {t.add}
+        </button>
+      </form>
+      <div role="status">
+        {duplicate && (
+          <div className="duplicate">
+            <p>{t.duplicatePeak(duplicate.name, count(countOf(duplicate.id), t.ascents))}</p>
+            <div className="duplicate-actions">
+              <button className="duplicate-open" onClick={() => onOpen(duplicate.id)}>
+                {t.open}
+              </button>
+              <button className="link" onClick={add}>
+                {t.addAnyway}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+      {suggestions.length > 0 && (
+        <ul className="suggestions" aria-label={t.suggestions}>
+          {suggestions.map(({ kgp, existing }) => (
+            <li key={kgp.id}>
+              <button onClick={() => (existing ? onOpen(existing.id) : pick(kgp))}>
+                <span className="suggestion-name">
+                  <PixelIcon name="crown" className="gold" /> {kgp.name}
+                </span>
+                <span className="muted">{existing ? t.onYourList : `${kgp.elevation} m`}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 

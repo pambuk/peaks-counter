@@ -72,6 +72,41 @@ export function matchKgpByName(name: string): KgpPeak | undefined {
   return byName.get(normalizeName(name)) ?? byName.get(normalizeName(name.replace(/\(.*\)/g, '')))
 }
 
+/** How many characters to type before suggestions appear. */
+const SUGGEST_MIN = 2
+
+/**
+ * KGP peaks to offer while a name is being typed: any word of the name or an alias may start with the text
+ * ("gor" finds Babia Góra). Names that begin with it come first.
+ */
+export function suggestKgp(typed: string, limit = 5): KgpPeak[] {
+  const q = normalizeName(typed)
+  if (q.length < SUGGEST_MIN) return []
+  const starts: KgpPeak[] = []
+  const inside: KgpPeak[] = []
+  for (const k of KGP_PEAKS) {
+    const names = [k.name, ...(k.aliases ?? [])].map(normalizeName)
+    if (names.some((n) => n.startsWith(q))) starts.push(k)
+    else if (names.some((n) => n.includes(` ${q}`))) inside.push(k)
+  }
+  return [...starts, ...inside].slice(0, limit)
+}
+
+/**
+ * The user's peak that a newly typed name would duplicate: the same name (ignoring case and diacritics),
+ * or another name for the same KGP peak ("Diablak" when Babia Góra is on the list).
+ */
+export function findDuplicate(peaks: Peak[], typed: string): Peak | undefined {
+  // Names with no Latin letters or digits normalize to nothing, so compare those as written.
+  const key = (s: string) => normalizeName(s) || s.trim().toLocaleLowerCase()
+  const q = key(typed)
+  if (!q) return undefined
+  const sameName = peaks.find((p) => key(p.name) === q)
+  if (sameName) return sameName
+  const kgp = matchKgpByName(typed)
+  return kgp && peaks.find((p) => kgpFor(p)?.id === kgp.id)
+}
+
 /** The KGP peak this user peak counts as: explicit link first, else name match. */
 export function kgpFor(peak: Peak): KgpPeak | undefined {
   if (peak.kgpId === KGP_NONE) return undefined
