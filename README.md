@@ -14,6 +14,7 @@ Add a peak, tap **+1** when you reach it, and watch the counter (and the confett
 - **Smarter adding.** Start typing and the app suggests matching Korona Gór Polski peaks with their height. If a peak is already on your list, it says so and offers to open it, so climbs don't get split between two entries.
 - **Fix mistakes.** Hit **Undo** in the toast, **−1** on the peak's page, or remove any single entry from a peak's history.
 - **Log past climbs.** Pick a date on the peak's page to add ascents from previous seasons.
+- **Timeline.** See every climb grouped by year, with totals and a star on each peak's first climb. Visit notes show up here too.
 - **Notes on visits.** Add an optional note to any ascent in a peak's history: who you went with, the route, the weather.
 - **Korona Gór Polski.** The 28 peaks of the Crown of Polish Mountains are built in. A progress card (e.g. 5/28) opens the full list of reached and remaining peaks, where you can add a missing one in a tap. Your peaks link automatically by name (ignoring case and Polish diacritics, with aliases such as Diablak), or by hand. Don't need it? Switch it off in Settings.
 - **Pixel-art look** with a mountain landscape, day and night themes, and pixel confetti on every climb (a bigger gold burst for a new KGP peak). Confetti is skipped if your system asks for reduced motion.
@@ -53,6 +54,7 @@ Built with React, TypeScript, Vite and [vite-plugin-pwa](https://vite-pwa-org.ne
 | --- | --- |
 | `src/App.tsx` | Screens: peak list, peak details, KGP list, settings |
 | `src/model.ts` | Data model (peaks, ascents) and pure update functions |
+| `src/timeline.ts`, `src/Timeline.tsx` | All climbs by year |
 | `src/storage.ts` | Saving to `localStorage` |
 | `src/Recovery.tsx` | The screen shown when saved data can't be read |
 | `src/backup.ts` | JSON export, import, merge |

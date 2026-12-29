@@ -145,6 +145,11 @@ const en = {
   firstOn: (date: string) => `first ${date}`,
   kgpHint: 'Your peaks count automatically when the name matches. To link a peak by hand, open it and pick its KGP peak.',
 
+  timeline: 'Timeline',
+  timelineOpen: 'All climbs by year',
+  newPeaks: ['new', 'new'] as Forms,
+  firstTime: 'first time',
+
   language: 'Language',
   theme: 'Theme',
   themeAuto: 'Auto',
@@ -287,6 +292,11 @@ const pl: Strings = {
   firstOn: (date) => `pierwsze wejście ${date}`,
   kgpHint: 'Szczyty liczą się automatycznie, gdy nazwa się zgadza. Aby przypisać szczyt ręcznie, otwórz go i wybierz szczyt KGP.',
 
+  timeline: 'Oś czasu',
+  timelineOpen: 'Wszystkie wejścia po latach',
+  newPeaks: ['nowy', 'nowe', 'nowych'],
+  firstTime: 'pierwszy raz',
+
   language: 'Język',
   theme: 'Motyw',
   themeAuto: 'Auto',
@@ -307,6 +317,8 @@ export interface I18n {
   /** Just the word for a count: "ascents", "wejść" */
   word: (n: number, forms: Forms) => string
   fmtDate: (iso: string) => string
+  /** Day and month only, for lists already grouped by year. */
+  fmtDay: (iso: string) => string
 }
 
 export function makeI18n(lang: Lang): I18n {
@@ -322,6 +334,8 @@ export function makeI18n(lang: Lang): I18n {
         month: 'short',
         day: 'numeric',
       }),
+    fmtDay: (iso) =>
+      new Date(iso).toLocaleDateString(lang === 'pl' ? 'pl-PL' : 'en-US', { month: 'short', day: 'numeric' }),
   }
 }
 
