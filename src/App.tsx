@@ -16,6 +16,7 @@ import {
   removePeak,
   setAscentNote,
   setPeakKgp,
+  sortByLastClimbed,
   updatePeak,
   type AppData,
   type Ascent,
@@ -148,6 +149,7 @@ export default function App() {
   const showTimeline = view.kind === 'timeline'
   const showSettings = view.kind === 'settings'
   const selected = data.peaks.find((p) => p.id === selectedId) ?? null
+  const sortedPeaks = useMemo(() => sortByLastClimbed(data, settings.lang), [data, settings.lang])
   const totalAscents = data.ascents.length
   const kgp = useMemo(() => kgpProgress(data), [data])
   const kgpDone = useMemo(() => new Set(kgp.items.filter((i) => i.firstReached).map((i) => i.kgp.id)), [kgp])
@@ -205,6 +207,7 @@ export default function App() {
             data={data}
             kgpOn={settings.kgp}
             onClimb={(date, from) => climb(selected, date, from)}
+            onUnclimb={() => unclimb(selected)}
             onRemoveAscent={(id) => update((d) => removeAscent(d, id))}
             onSetNote={(id, note) => update((d) => setAscentNote(d, id, note))}
             onSave={(name, elev) => update((d) => updatePeak(d, selected.id, name, elev))}
@@ -217,7 +220,18 @@ export default function App() {
             }}
           />
         ) : showSettings ? (
-          <SettingsView settings={settings} onChange={updateSettings} />
+          <>
+            <SettingsView settings={settings} onChange={updateSettings} />
+            <BackupSection
+              data={data}
+              lastAt={backupMeta.lastAt}
+              persisted={persisted}
+              shareable={shareable}
+              onBackup={doBackup}
+              onImport={(fn) => update(fn)}
+            />
+            <DamagedCopies />
+          </>
         ) : showTimeline ? (
           <TimelineView data={data} onOpen={openPeak} />
         ) : showKgp ? (
@@ -246,7 +260,7 @@ export default function App() {
               onOpen={openPeak}
             />
             <PeakList
-              peaks={data.peaks}
+              peaks={sortedPeaks}
               countOf={(id) => countFor(data, id)}
               lastOf={(id) => lastClimbed(data, id)}
               kgpState={(p) => {
@@ -254,18 +268,8 @@ export default function App() {
                 return k ? (kgpDone.has(k.id) ? 'done' : 'todo') : undefined
               }}
               onClimb={(p, from) => climb(p, undefined, from)}
-              onUnclimb={unclimb}
               onOpen={(p) => openPeak(p.id)}
             />
-            <BackupSection
-              data={data}
-              lastAt={backupMeta.lastAt}
-              persisted={persisted}
-              shareable={shareable}
-              onBackup={doBackup}
-              onImport={(fn) => update(fn)}
-            />
-            <DamagedCopies />
           </>
         )}
       </main>
@@ -634,7 +638,6 @@ function PeakList({
   lastOf,
   kgpState,
   onClimb,
-  onUnclimb,
   onOpen,
 }: {
   peaks: Peak[]
@@ -642,18 +645,16 @@ function PeakList({
   lastOf: (id: string) => string | undefined
   kgpState: (p: Peak) => 'done' | 'todo' | undefined
   onClimb: (p: Peak, from: Element) => void
-  onUnclimb: (p: Peak) => void
   onOpen: (p: Peak) => void
 }) {
-  const { t, lang, count, fmtDate } = useI18n()
-  const sorted = useMemo(() => [...peaks].sort((a, b) => a.name.localeCompare(b.name, lang)), [peaks, lang])
-  if (!sorted.length) {
+  const { t, count, fmtDate } = useI18n()
+  if (!peaks.length) {
     return <p className="empty">{t.noPeaks}</p>
   }
   return (
     <>
       <ul className="peaks">
-        {sorted.map((p) => {
+        {peaks.map((p) => {
           const n = countOf(p.id)
           const last = lastOf(p.id)
           const kgp = kgpState(p)
@@ -671,14 +672,6 @@ function PeakList({
                     .map((part) => part.replace(/ /g, '\u00a0'))
                     .join(' · ')}
                 </span>
-              </button>
-              <button
-                className="minus"
-                onClick={() => onUnclimb(p)}
-                disabled={n === 0}
-                aria-label={t.removeLastLabel(p.name)}
-              >
-                −1
               </button>
               <span className="count" aria-label={count(n, t.ascents)}>
                 {n}
@@ -700,6 +693,7 @@ function PeakDetail({
   data,
   kgpOn,
   onClimb,
+  onUnclimb,
   onRemoveAscent,
   onSetNote,
   onSave,
@@ -712,6 +706,7 @@ function PeakDetail({
   data: Parameters<typeof ascentsFor>[0]
   kgpOn: boolean
   onClimb: (date?: Date, from?: Element) => void
+  onUnclimb: () => void
   onRemoveAscent: (id: string) => void
   onSetNote: (ascentId: string, note: string) => void
   onSave: (name: string, elevation?: number) => void
@@ -774,9 +769,16 @@ function PeakDetail({
         <span className="muted">{word(ascents.length, t.ascents)}</span>
       </div>
 
-      <button className="plus wide" onClick={(e) => onClimb(undefined, e.currentTarget)}>
-        <PixelIcon name="flag" /> {t.plusToday}
-      </button>
+      <div className="climb-row">
+        {ascents.length > 0 && (
+          <button className="minus" onClick={onUnclimb} aria-label={t.removeLastLabel(peak.name)}>
+            −1
+          </button>
+        )}
+        <button className="plus wide" onClick={(e) => onClimb(undefined, e.currentTarget)}>
+          <PixelIcon name="flag" /> {t.plusToday}
+        </button>
+      </div>
 
       <form
         className="past"

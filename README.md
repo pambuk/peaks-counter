@@ -10,9 +10,9 @@ Add a peak, tap **+1** when you reach it, and watch the counter (and the confett
 
 ## Features
 
-- **Count ascents.** Add peaks with a name and optional elevation, then tap **+1** on a summit day. Every ascent is a dated entry, so you also see when you last climbed each peak.
+- **Count ascents.** Add peaks with a name and optional elevation, then tap **+1** on a summit day. Every ascent is a dated entry, so you also see when you last climbed each peak. The most recently climbed peaks come first.
 - **Smarter adding.** Start typing and the app suggests matching Korona Gór Polski peaks with their height. If a peak is already on your list, it says so and offers to open it, so climbs don't get split between two entries.
-- **Fix mistakes.** Hit **−1** on the list, **Undo** in the toast, or remove any single entry from a peak's history.
+- **Fix mistakes.** Hit **Undo** in the toast, **−1** on the peak's page, or remove any single entry from a peak's history.
 - **Log past climbs.** Pick a date on the peak's page to add ascents from previous seasons.
 - **Timeline.** See every climb grouped by year, with totals and a star on each peak's first climb. Visit notes show up here too.
 - **Notes on visits.** Add an optional note to any ascent in a peak's history: who you went with, the route, the weather.
@@ -28,7 +28,7 @@ Everything is stored in your browser's `localStorage` on the device you use. Not
 
 That also means clearing the site's data, or losing the phone, erases your climbs. Export a backup now and then:
 
-- **Backup → Export to file** (at the bottom of the peak list) downloads `peaks-counter-YYYY-MM-DD.json` with all peaks and ascents.
+- **Settings → Backup → Save to file** downloads `peaks-counter-YYYY-MM-DD.json` with all peaks and ascents.
 - **Import from file** reads such a file and lets you choose:
   - **Merge** keeps what's on this device and adds what's new. Peaks are matched by id, then by name, and ascents already present are skipped (a missing note is filled in, your own notes are kept), so importing the same file twice changes nothing. Handy for combining two devices.
   - **Replace all** makes this device match the file exactly (asks first).

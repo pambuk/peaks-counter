@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addAlbum, albumsFor, normalizeAlbumUrl, removeAlbum, addAscent, makeAscent, addPeak, ascentsFor, countFor, emptyData, lastClimbed, lastLogged, parseData, removeAscent, removePeak, updatePeak, setAscentNote } from './model'
+import { addAlbum, albumsFor, normalizeAlbumUrl, removeAlbum, addAscent, makeAscent, addPeak, ascentsFor, countFor, emptyData, lastClimbed, lastLogged, parseData, removeAscent, removePeak, setAscentNote, sortByLastClimbed, updatePeak } from './model'
 
 describe('model', () => {
   it('adds peaks, trimming names and ignoring blanks', () => {
@@ -66,6 +66,20 @@ describe('model', () => {
     expect(lastClimbed(d, id)).toBe(recent.date)
     d = removeAscent(d, backfilled.id)
     expect(lastLogged(d, id)).toEqual(recent)
+  })
+
+  it('sorts by last climb date, with never-climbed peaks last by name', () => {
+    let d = emptyData()
+    for (const name of ['Żar', 'Łysica', 'Rysy', 'Giewont', 'Śnieżka']) d = addPeak(d, name)
+    const id = (name: string) => d.peaks.find((p) => p.name === name)!.id
+    d = addAscent(d, makeAscent(id('Rysy'), new Date('2026-08-01T12:00:00Z')))
+    d = addAscent(d, makeAscent(id('Giewont'), new Date('2025-08-01T12:00:00Z')))
+    d = addAscent(d, makeAscent(id('Śnieżka'), new Date('2026-09-01T12:00:00Z')))
+    // Logged last but climbed long ago: the climb date decides, not the order of logging.
+    d = addAscent(d, makeAscent(id('Rysy'), new Date('2020-07-01T12:00:00Z')))
+    const before = d.peaks.map((p) => p.name)
+    expect(sortByLastClimbed(d, 'pl').map((p) => p.name)).toEqual(['Śnieżka', 'Rysy', 'Giewont', 'Łysica', 'Żar'])
+    expect(d.peaks.map((p) => p.name)).toEqual(before)
   })
 
   it('normalizes album links and rejects non-links', () => {
