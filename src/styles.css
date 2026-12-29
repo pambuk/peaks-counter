@@ -58,6 +58,8 @@
 
   font-family: var(--body-font);
   font-size: 17px;
+  /* Pixelify Sans' joined "fi" reads as an "A" ("first" looks like "Arst"). */
+  font-variant-ligatures: no-common-ligatures;
   color: var(--ink);
   background: var(--bg);
   -webkit-tap-highlight-color: transparent;
@@ -341,6 +343,28 @@ button:disabled { opacity: 0.5; cursor: default; }
 .kgp-list .link { white-space: nowrap; }
 .kgp-link { display: flex; flex-direction: column; gap: 4px; margin-top: 16px; font-size: 0.92rem; color: var(--muted); }
 .kgp-link select { color: var(--ink); padding: 9px 10px; }
+
+/* Timeline: every climb, grouped by year. */
+.timeline-btn {
+  display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px;
+  margin-bottom: 18px; padding: 8px 14px; text-align: left; font-weight: 700; color: var(--ink);
+  border: 3px solid var(--edge); border-radius: 0; background: var(--card); box-shadow: 4px 4px 0 var(--edge);
+}
+.timeline h2 { margin: 4px 0 2px; font-size: 1.5rem; }
+.timeline h3 { margin: 28px 0 6px; font-family: var(--display-font); font-size: 1.15rem; text-shadow: 2px 2px 0 var(--rule); }
+.timeline-totals { margin: 0 0 8px; }
+.timeline ul { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--edge); }
+.timeline li { border-bottom: 2px dashed var(--rule); }
+.timeline li button {
+  display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 48px; padding: 11px 0;
+  background: none; border: 0; text-align: left;
+}
+.timeline-day { flex: 0 0 4.2em; }
+.timeline-peak { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.timeline-first { color: var(--gold-ink); font-size: 0.85rem; }
+.timeline-first .px-icon { color: var(--gold); filter: drop-shadow(1px 1px 0 var(--gold-dark)); }
+.timeline-note { margin-top: 4px; color: var(--muted); font-size: 0.92rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.timeline-elev { white-space: nowrap; }
 
 /* Settings button: a pixel cog in the top-right of the sky. */
 .settings-btn {

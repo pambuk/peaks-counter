@@ -31,6 +31,7 @@ import { PixelIcon, PixelLandscape } from './PixelArt'
 import { burstFrom } from './confetti'
 import { findDuplicate, KGP_NONE, KGP_PEAKS, kgpFor, kgpProgress, matchKgpByName, suggestKgp, type KgpPeak } from './kgp'
 import { I18nContext, makeI18n, useI18n } from './i18n'
+import { TimelineButton, TimelineView } from './Timeline'
 import { useSettings, type Lang, type Settings, type Theme } from './settings'
 
 interface Toast {
@@ -144,12 +145,13 @@ export default function App() {
 
   const selectedId = view.kind === 'peak' ? view.id : null
   const showKgp = view.kind === 'kgp' && settings.kgp
+  const showTimeline = view.kind === 'timeline'
   const showSettings = view.kind === 'settings'
   const selected = data.peaks.find((p) => p.id === selectedId) ?? null
   const totalAscents = data.ascents.length
   const kgp = useMemo(() => kgpProgress(data), [data])
   const kgpDone = useMemo(() => new Set(kgp.items.filter((i) => i.firstReached).map((i) => i.kgp.id)), [kgp])
-  const subview = selected || showKgp || showSettings
+  const subview = selected || showKgp || showTimeline || showSettings
 
   const openPeak = (id: string) => go({ kind: 'peak', id })
 
@@ -216,6 +218,8 @@ export default function App() {
           />
         ) : showSettings ? (
           <SettingsView settings={settings} onChange={updateSettings} />
+        ) : showTimeline ? (
+          <TimelineView data={data} onOpen={openPeak} />
         ) : showKgp ? (
           <KgpView
             progress={kgp}
@@ -233,6 +237,7 @@ export default function App() {
               />
             )}
             {settings.kgp && <KgpCard done={kgp.done} total={kgp.total} onOpen={() => go({ kind: 'kgp' })} />}
+            {totalAscents > 0 && <TimelineButton onOpen={() => go({ kind: 'timeline' })} />}
             <AddPeakForm
               peaks={data.peaks}
               kgpOn={settings.kgp}
