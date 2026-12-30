@@ -177,7 +177,7 @@ export default function App() {
     <I18nContext.Provider value={i18n}>
     <div className="app">
       <header className={subview ? 'topbar compact' : 'topbar'}>
-        <PixelLandscape />
+        <PixelLandscape compact={!!subview} />
         <div className="topbar-row">
           {subview ? (
             <button className="link" onClick={home} aria-label={t.backToPeaksLabel}>

@@ -120,9 +120,11 @@ button { cursor: pointer; }
 }
 .topbar.compact {
   position: sticky; top: 0; z-index: 2;
-  min-height: calc(env(safe-area-inset-top) + 60px);
+  /* Tall enough for the whole 160x26 compact landscape at the app's width, plus the border. */
+  min-height: calc(env(safe-area-inset-top) + min(100vw, 560px) * 26 / 160 + 4px);
   padding-top: calc(env(safe-area-inset-top) + 12px);
 }
+.topbar.compact .px-landscape { top: auto; height: auto; aspect-ratio: 160 / 26; }
 .px-landscape { position: absolute; inset: 0; width: 100%; height: 100%; }
 .topbar-row {
   position: relative; display: flex; flex-wrap: wrap; align-items: baseline;
